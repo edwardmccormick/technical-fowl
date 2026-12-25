@@ -77,11 +77,11 @@ function sheet(rows: { title?: string; cells: Cell[] }[], cw: number, ch: number
 
 const sys = createSpriteSystem();
 
-function frameCell(lk: AthleteLook, anim: AnimId, t: number, dur: number, variant: number, cw: number, ch: number, floorUp: number, label?: string, hasBall = true): Cell {
+function frameCell(lk: AthleteLook, anim: AnimId, t: number, dur: number, variant: number, cw: number, ch: number, floorUp: number, label?: string, hasBall = true, face?: 1 | -1): Cell {
   return {
     label,
     draw(ctx) {
-      const facing = opt.facing === '-1' ? -1 : 1;
+      const facing = face ?? (opt.facing === '-1' ? -1 : 1);
       const f = sys.getFrame(lk, { anim, t, dur, variant, facing, hasBall });
       const x = Math.round(cw / 2);
       const y = ch - floorUp;
@@ -176,6 +176,39 @@ else if (mode === 'anims') {
   }
   rows.push({ title: 'modifiers', cells: extra });
   result = sheet(rows, 72, 100);
+} else if (mode === 'overhead') {
+  const ids = (opt.names ?? 'mallard,ostrich,swan,penguin,goose,flamingo').split(',');
+  const shots: [AnimId, number, string][] = [
+    ['blockJump', 0.45, 'block'], ['hang', 0.1, 'hang'], ['oopReach', 0.8, 'oop'], ['jumpShot', 0.45, 'set'],
+    ['passOverhead', 0.05, 'passOH'], ['catch', 0.05, 'catch'], ['celebrate', 0.5, 'cheer'], ['dunk', 0.88, 'slam'],
+  ];
+  const rows = ids.map((id, n) => ({
+    title: id,
+    cells: shots.map(([anim, u, label]) => {
+      const d = ANIMS[anim];
+      return frameCell(look({ headId: id, uni: n % UNIFORMS.length, num: 7 + n * 13 }), anim, u * d.len, d.loop ? 0 : d.len, 1, 92, 124, 6, label, !NO_BALL.includes(anim));
+    }),
+  }));
+  result = sheet(rows, 92, 124);
+} else if (mode === 'numbers') {
+  const ids = (opt.names ?? 'mallard,goose,penguin,man').split(',');
+  const shots: [AnimId, number, string][] = [
+    ['stand', 0, 'stand'], ['run', 0.05, 'run'], ['run', 0.3, 'run'], ['defend', 0, 'defend'], ['hang', 0, 'hang'],
+    ['spin', 0.16, 'spin back'], ['dunk', 0.36, '360 back'], ['dribbleRun', 0.2, 'dribble'],
+  ];
+  const rows: { title: string; cells: Cell[] }[] = [];
+  ids.forEach((id, n) => {
+    for (const face of [1, -1] as const) {
+      rows.push({
+        title: `${id} ${face === 1 ? '>' : '<'}`,
+        cells: shots.map(([anim, u, label]) => {
+          const d = ANIMS[anim];
+          return frameCell(look({ headId: id, uni: n % UNIFORMS.length, num: [23, 7, 45, 33][n % 4] }), anim, u * d.len, d.loop ? 0 : d.len, 4, 84, 96, 6, label, false, face);
+        }),
+      });
+    }
+  });
+  result = sheet(rows, 84, 96);
 } else if (mode === 'portraits') {
   const all = [...HUMAN_HEAD_IDS, ...SECRET_HEAD_IDS];
   const rows: { cells: Cell[] }[] = [];

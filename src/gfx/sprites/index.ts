@@ -26,6 +26,7 @@ interface LookData {
   dims: Dims;
   pal: Palette;
   head: Grid;
+  headOpen: Grid;
 }
 
 function lookKey(look: AthleteLook): string {
@@ -97,7 +98,8 @@ export function createSpriteSystem(): SpriteSystem {
       const dims = makeDims(look.height, look.weight, look.bigHead, look.bodyScale ?? 1, entry.body);
       const pal = makePalette(look, entry.body);
       const head = paintHead(entry.id, look.appearance.skinTone, pal.team, dims.headScale);
-      return { dims, pal, head };
+      const headOpen = paintHead(entry.id, look.appearance.skinTone, pal.team, dims.headScale, true);
+      return { dims, pal, head, headOpen };
     });
   }
 
@@ -107,12 +109,14 @@ export function createSpriteSystem(): SpriteSystem {
     const sk = solve(pose, data.dims);
     main.clear();
     part.clear();
-    const headTop = drawBody(main, part, sk, data.dims, data.pal, data.head, {
-      showNumber: !pose.flip,
+    const mirror = (facing === -1) !== pose.flip;
+    const headTop = drawBody(main, part, sk, data.dims, data.pal, pose.mouth ? data.headOpen : data.head, {
+      showNumber: true,
+      mirrorNumber: mirror,
+      backNumber: pose.flip,
       jerseyNumber: look.appearance.jerseyNumber,
       legs: true,
     });
-    const mirror = (facing === -1) !== pose.flip;
     const s = toSurface(main, mirror);
     const sign = mirror ? -1 : 1;
     return {
@@ -157,6 +161,8 @@ export function createSpriteSystem(): SpriteSystem {
         const scratch = new Grid(sz, sz, ox, oy);
         drawBody(out, scratch, sk, dims, pal, head, {
           showNumber: true,
+          mirrorNumber: false,
+          backNumber: false,
           jerseyNumber: look.appearance.jerseyNumber,
           legs: false,
         });

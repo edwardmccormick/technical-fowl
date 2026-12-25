@@ -15,11 +15,17 @@ export class HeadPainter {
     readonly s: number,
     readonly tone: number,
     readonly team: TeamRamps,
+    readonly open = false,
   ) {}
 
-  /** Feather color: follows the plumage variant. */
+  /** Feather color: follows the plumage variant at reduced strength, so the species stays readable. */
   f(hex: string): Ramp {
-    return featherRamp(hex, this.tone);
+    return featherRamp(hex, this.tone, HEAD_TINT);
+  }
+
+  /** Signature marking: never tinted. */
+  sig(hex: string): Ramp {
+    return ramp(hex);
   }
 
   ell(cx: number, cy: number, rx: number, ry: number, p: Paint): void {
@@ -83,6 +89,8 @@ export class HeadPainter {
     this.over(() => this.clipTo(pred, () => this.ell(2, -10, 26, 26, p)));
   }
 }
+
+export const HEAD_TINT = 0.5;
 
 type HeadFn = (h: HeadPainter) => void;
 
@@ -150,7 +158,7 @@ function bill(h: HeadPainter, c: Ramp, o: BillOpts = {}): void {
   const len = o.len ?? 7.5;
   const r = o.r ?? 2;
   const tilt = o.tilt ?? -0.6;
-  const open = o.open ?? 0;
+  const open = Math.max(o.open ?? 0, h.open ? 2.6 : 0);
   if (open > 0) {
     h.tri(x - 1, y, x + len - 1, y + tilt + r, x + len - 2, y + r + open * 1.5, MOUTH);
     h.cap(x - 1, y + r + open * 0.5, r * 0.6, x + len - 2, y + r + open * 1.6, r * 0.5, [c[1], c[2], c[3], c[3]]);
@@ -163,6 +171,15 @@ function bill(h: HeadPainter, c: Ramp, o: BillOpts = {}): void {
 
 /** Pointed beak. droop moves the tip down. */
 function cone(h: HeadPainter, c: Ramp, x: number, y: number, len: number, half: number, droop = 0): void {
+  if (h.open) {
+    h.tri(x - 1, y - 0.6, x + len * 0.8, y + droop - 0.4, x + len * 0.72, y + droop + half + 2.4, MOUTH);
+    h.tri(x - 1, y - 0.6, x + len * 0.72, y + droop + half + 2.4, x - 1, y + half + 1.6, MOUTH);
+    h.tri(x - 1, y + half + 0.2, x - 1, y + half + 2.2, x + len * 0.82, y + droop + half + 2.8, c[2]);
+    h.tri(x, y - half, x, y - 0.2, x + len, y + droop - 0.8, c[1]);
+    h.tri(x, y - half, x, y - half * 0.5, x + len, y + droop - 0.8, c[0]);
+    h.rect(x + 1, y + half, 2, 1, TONGUE);
+    return;
+  }
   h.tri(x, y - half, x, y + half, x + len, y + droop, c[1]);
   h.tri(x, y - half, x, y - 0.2, x + len, y + droop, c[0]);
   h.tri(x, y + half, x, y + 0.6, x + len, y + droop + 0.4, c[2]);
@@ -171,11 +188,17 @@ function cone(h: HeadPainter, c: Ramp, x: number, y: number, len: number, half: 
 
 /** Raptor beak with a down-turned tip. */
 function hook(h: HeadPainter, c: Ramp, x: number, y: number, len: number, half: number, low: Ramp = c): void {
-  h.cap(x, y + half * 0.9, half * 0.55, x + len * 0.55, y + half * 1.1, half * 0.4, [low[2], low[2], low[3], low[3]]);
+  const drop = h.open ? 2.8 : 0;
+  if (h.open) {
+    h.tri(x - 1, y, x + len * 0.62, y + half * 0.8, x + len * 0.5, y + half * 1.2 + drop, MOUTH);
+    h.tri(x - 1, y, x + len * 0.5, y + half * 1.2 + drop, x - 1, y + half + drop * 0.6, MOUTH);
+    h.rect(x + 1, y + half + 1, 2, 1, TONGUE);
+  }
+  h.cap(x, y + half * 0.9 + drop * 0.6, half * 0.55, x + len * 0.55, y + half * 1.1 + drop, half * 0.4, [low[2], low[2], low[3], low[3]]);
   h.cap(x, y, half, x + len * 0.7, y + 0.3, half * 0.8, c);
   h.tri(x + len * 0.55, y - half * 0.5, x + len, y + half * 0.4, x + len * 0.78, y + half * 2.1, c[1]);
   h.tri(x + len * 0.7, y + half * 0.6, x + len, y + half * 0.4, x + len * 0.78, y + half * 2.1, c[2]);
-  h.line(x - 1, y + half * 0.75, x + len * 0.62, y + half * 0.9, c[3]);
+  if (!h.open) h.line(x - 1, y + half * 0.75, x + len * 0.62, y + half * 0.9, c[3]);
   h.px(x + 2, y - 1, c[3]);
 }
 
@@ -193,7 +216,7 @@ type SecretId = (typeof SECRET_HEAD_IDS)[number];
 
 const HEADS = {
   mallard(h) {
-    const green = h.f('#1f9a50');
+    const green = h.sig('#1f9a50');
     dome(h, green);
     h.tint((_x, y) => y >= -3.4, ramp('#f6f6f2'));
     h.px(-2, -14, green[0]);
@@ -202,7 +225,7 @@ const HEADS = {
     eye(h, { mood: 'smug', lid: green[2] });
   },
   goose(h) {
-    const black = h.f('#2a2732');
+    const black = h.sig('#2a2732');
     dome(h, black, 0, -9, 6.8, 7.2);
     h.over(() => h.ell(0.5, -5.4, 4.6, 3.6, ramp('#f6f6f2')));
     bill(h, DARKBILL, { len: 7.5, r: 1.9, open: 2.2, y: -8.5 });
@@ -292,14 +315,16 @@ const HEADS = {
     h.tri(3.5, -15.5, 8, -12, 11, -18, brown[1]);
     h.tri(-7, -13.5, -5, -15, -9, -16.5, brown[2]);
     dome(h, brown, 0.3, -9, 8, 7.4);
-    h.over(() => h.ell(1.6, -8.6, 6.6, 5.9, disc));
+    h.over(() => h.ell(1.6, -8.6, 7, 6.3, brown[3]));
+    h.over(() => h.ell(1.6, -8.6, 6.2, 5.5, disc));
     eye(h, { x: -1.4, y: -9.8, r: 2.3, iris: col('#ffd22e'), mood: 'wide' });
     eye(h, { x: 5.2, y: -9.8, r: 2.1, iris: col('#ffd22e'), mood: 'wide' });
     h.line(-5, -14.5, 1.5, -12.6, brown[3]);
     h.line(8, -14.5, 3, -12.6, brown[3]);
-    h.tri(0.6, -8, 4.6, -8, 2.6, -3.4, ORANGE[1]);
-    h.tri(0.6, -8, 2.6, -8, 2.6, -3.4, ORANGE[0]);
-    h.px(3, -4, ORANGE[3]);
+    h.tri(0.4, -8.4, 4.8, -8.4, 3.2, -3, ORANGE[1]);
+    h.tri(0.4, -8.4, 2.6, -8.4, 3.2, -3, ORANGE[0]);
+    h.rect(3, -4, 1, 2, ORANGE[3]);
+    h.px(2, -3, ORANGE[3]);
     h.over(() => { for (const [x, y] of [[-5, -6], [-3, -4.4], [7, -6], [5.4, -4.4], [-6, -9]]) h.px(x, y, disc[2]); });
     for (const [x, y] of [[-4, -4], [-1, -3], [3, -3], [6, -4.5]]) h.px(x, y, brown[2]);
   },
@@ -387,8 +412,7 @@ const HEADS = {
     h.cap(5.5, -7.6, 1.5, 21, -2.4, 0.6, ramp('#ecd9b0'));
     h.line(5, -9.4, 9, -11.6, INK);
     h.line(5, -8.6, 9.5, -9.6, INK);
-    h.ell(2.6, -10.6, 1.5, 1.7, INK);
-    h.px(3, -11, WHITE);
+    eye(h, { r: 1.9, x: 2.4, y: -10.8, mood: 'wide' });
     h.px(-2, -13, brown[0]);
   },
   dodo(h) {
@@ -528,9 +552,10 @@ const HEADS = {
     h.tint((x, y) => y <= -13 + Math.max(0, x) * 0.15, h.team.primary);
     for (const [x, y] of [[-3, -15], [1, -15], [-1, -14], [4, -14]]) h.px(x, y, WHITE);
     hook(h, ramp('#f2e8cc'), 5.6, -8.4, 7.5, 2.7, DARKBILL);
-    h.over(() => h.line(-7, -13, 7, -10.4, INK));
-    h.ell(2.8, -10.4, 2.6, 2.6, INK);
-    h.px(2, -11, col('#5a5668'));
+    eye(h, { mood: 'angry', lid: red[2], r: 2.1, x: 0.6, y: -10.2 });
+    h.over(() => h.line(-7, -14, 7, -11.6, INK));
+    h.ell(5.6, -11.2, 1.9, 2.2, INK);
+    h.px(5, -12, col('#5a5668'));
     h.ell(-5, -4.4, 1.4, 1.4, GOLD[1]);
     h.px(-5, -4, red[2]);
   },
@@ -626,7 +651,8 @@ HEADS.man = (h) => {
   h.rect(2, -7, 6, 2, stache[1]);
   h.rect(2, -5, 1, 1, stache[2]);
   h.rect(7, -5, 1, 1, stache[2]);
-  h.rect(3, -4, 4, 1, MOUTH);
+  if (h.open) h.rect(3, -4, 4, 3, MOUTH);
+  else h.rect(3, -4, 4, 1, MOUTH);
 };
 
 export type TailKind = 'none' | 'stub' | 'tuft' | 'fan' | 'sickle' | 'long' | 'flame';
@@ -735,11 +761,11 @@ export function headEntry(id: string): HeadEntry {
 export const HEAD_GRID = { span: 50, up: 34, down: 12 };
 
 /** Paint a head without its outline into a new grid. */
-export function paintHead(id: string, tone: number, team: TeamRamps, scale: number): Grid {
+export function paintHead(id: string, tone: number, team: TeamRamps, scale: number, open = false): Grid {
   const half = Math.ceil(HEAD_GRID.span * scale * 0.5) + 2;
   const up = Math.ceil(HEAD_GRID.up * scale) + 2;
   const down = Math.ceil(HEAD_GRID.down * scale) + 2;
   const g = new Grid(half * 2 + 1, up + down + 1, half, up);
-  headEntry(id).draw(new HeadPainter(g, scale, tone, team));
+  headEntry(id).draw(new HeadPainter(g, scale, tone, team, open));
   return g;
 }

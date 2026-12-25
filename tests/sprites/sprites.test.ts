@@ -155,6 +155,46 @@ describe('sprite system', () => {
     expect(-tiny.headTopDy).toBeLessThan(-base.headTopDy - 10);
   });
 
+  it('keeps the jersey number readable for both facings', () => {
+    const lk = look('mallard', { uniform: { primary: '#202030', secondary: '#00ffcc', trim: '#f2c230' } });
+    const pattern = (facing: 1 | -1): string[] => {
+      const f = sys.getFrame(lk, req('hang', 0, { facing }));
+      const d = pixels(f.canvas);
+      const w = f.canvas.width;
+      const hits: [number, number][] = [];
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i] === 0 && d[i + 1] === 255 && d[i + 2] === 204 && d[i + 3] === 255) hits.push([(i / 4) % w, Math.floor(i / 4 / w)]);
+      }
+      const x0 = Math.min(...hits.map((h) => h[0]));
+      const y0 = Math.min(...hits.map((h) => h[1]));
+      const rows = Array.from({ length: 5 }, () => Array<string>(7).fill('.'));
+      for (const [x, y] of hits) rows[y - y0][x - x0] = '#';
+      return rows.map((r) => r.join(''));
+    };
+    const right = pattern(1);
+    const left = pattern(-1);
+    expect(right).toEqual(['###.###', '..#...#', '###.###', '#.....#', '###.###']);
+    expect(left).toEqual(right);
+  });
+
+  it('ends every dunk with the ball above the head and in front', () => {
+    for (let v = 0; v < DUNK_VARIANTS.length; v++) {
+      const d = ANIMS.dunk;
+      for (const i of [8, 9]) {
+        const f = sys.getFrame(look(), req('dunk', ((i + 0.5) / d.frames) * d.len, { variant: v }));
+        expect(f.ball?.dx ?? 0, `${DUNK_VARIANTS[v]} ${i}`).toBeGreaterThan(10);
+        expect(f.ball?.dy ?? 0, `${DUNK_VARIANTS[v]} ${i}`).toBeLessThan(f.headTopDy + 6);
+      }
+    }
+  });
+
+  it('raises the wings above the head for every species', () => {
+    for (const id of ALL_SPECIES) {
+      const f = sys.getFrame(look(id), req('blockJump', 0.27));
+      expect(-f.ay, id).toBeLessThan(f.headTopDy - 3);
+    }
+  });
+
   it('falls back to the default species for an unknown id', () => {
     const a = sys.getFrame(look('no-such-bird'), req('stand', 0));
     expect(opaque(a.canvas)).toBeGreaterThan(200);

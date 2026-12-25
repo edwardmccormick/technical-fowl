@@ -18,6 +18,8 @@ export const BASE_POSE: Pose = {
   flip: false,
   ball: 'none',
   bounce: 0,
+  sy: 1,
+  mouth: false,
 };
 
 function mk(k: K): Pose {
@@ -47,6 +49,8 @@ function lerpPose(a: Pose, b: Pose, t: number): Pose {
     flip: a.flip,
     ball: a.ball,
     bounce: l(a.bounce, b.bounce, t),
+    sy: l(a.sy, b.sy, t),
+    mouth: a.mouth,
   };
 }
 
@@ -95,6 +99,7 @@ function bounceAt(p: number): number {
 function runCycle(amp: number, lean: number, dribble: boolean): (p: number) => Pose {
   const keys: Key[] = [];
   const sc = (v: [number, number]): [number, number] => [v[0] * amp, v[1] * (0.6 + 0.4 * amp)];
+  const back = (v: [number, number]): [number, number] => [v[0] * 0.8 - 22, v[1]];
   for (let i = 0; i < 8; i++) {
     keys.push([
       i / 8,
@@ -102,7 +107,7 @@ function runCycle(amp: number, lean: number, dribble: boolean): (p: number) => P
         lean,
         ln: sc(RUN_LEG[i]),
         lf: sc(RUN_LEG[(i + 4) % 8]),
-        an: dribble ? DRIBBLE_ARM[i] : sc(RUN_ARM[(i + 4) % 8]),
+        an: dribble ? DRIBBLE_ARM[i] : back(sc(RUN_ARM[(i + 4) % 8])),
         af: sc(RUN_ARM[i]),
         dy: RUN_LIFT[i] * amp,
         ball: dribble ? 'dribble' : 'none',
@@ -129,45 +134,53 @@ function jumper(lean: number, air: K): AnimDef {
 }
 
 const TAKEOFF: K = { lean: 14, an: [30, 80], af: [40, 80], ln: [42, 60], lf: [-22, 25] };
-const SLAM_ONE: K = { lean: 12, an: [150, -70], af: [-20, 30], ln: [20, 50], lf: [-24, 70] };
+const SLAM_LEGS_A: K = { ln: [-8, 72], lf: [-32, 98] };
+const SLAM_LEGS_B: K = { ln: [34, 84], lf: [4, 104] };
+const SLAM1_A: K = { lean: 16, an: [172, -50], af: [-36, 44], ...SLAM_LEGS_A, sy: 1.14, mouth: true, ball: 'n' };
+const SLAM1_B: K = { lean: 26, an: [170, -58], af: [-50, 30], ...SLAM_LEGS_B, sy: 0.92, mouth: true, ball: 'n' };
+const SLAM2_A: K = { lean: 16, an: [170, -50], af: [178, -52], ...SLAM_LEGS_A, sy: 1.14, mouth: true };
+const SLAM2_B: K = { lean: 26, an: [168, -58], af: [176, -60], ...SLAM_LEGS_B, sy: 0.92, mouth: true };
+const T_SLAM = 0.87;
 
 const DUNKS: Key[][] = [
   // oneHand
   [
     [0, TAKEOFF],
-    [0.25, { lean: 0, an: [150, 30], af: [30, 50], ln: [52, 82], lf: [-10, 40], ball: 'n' }],
-    [0.5, { lean: -12, an: [186, 46], af: [50, 40], ln: [62, 96], lf: [10, 72], ball: 'n' }],
-    [0.72, { lean: 8, an: [150, -12], af: [20, 40], ln: [42, 60], lf: [0, 40], ball: 'n' }],
-    [0.86, { ...SLAM_ONE, ball: 'n' }],
-    [1, { ...SLAM_ONE, lean: 8, ln: [44, 28], lf: [14, 22], ball: 'n' }],
+    [0.22, { lean: 0, an: [150, 30], af: [30, 50], ln: [52, 82], lf: [-10, 40], ball: 'n' }],
+    [0.5, { lean: -16, an: [192, 52], af: [60, 40], ln: [62, 96], lf: [10, 72], ball: 'n' }],
+    [0.76, { lean: -6, an: [184, 10], af: [20, 40], ln: [16, 70], lf: [-14, 64], ball: 'n' }],
+    [T_SLAM, SLAM1_A],
+    [1, SLAM1_B],
   ],
   // twoHand
   [
     [0, TAKEOFF],
-    [0.25, { lean: 0, an: [140, 50], af: [146, 50], ln: [50, 80], lf: [-10, 40] }],
-    [0.5, { lean: -16, an: [182, 52], af: [188, 50], ln: [20, 100], lf: [-10, 90] }],
-    [0.72, { lean: 6, an: [158, 0], af: [162, 0], ln: [40, 70], lf: [10, 60] }],
-    [0.86, { lean: 16, an: [150, -70], af: [156, -70], ln: [50, 36], lf: [24, 30] }],
-    [1, { lean: 12, an: [146, -76], af: [152, -76], ln: [56, 30], lf: [30, 24] }],
+    [0.22, { lean: 0, an: [140, 50], af: [146, 50], ln: [50, 80], lf: [-10, 40] }],
+    [0.5, { lean: -20, an: [188, 58], af: [194, 56], ln: [10, 104], lf: [-14, 98] }],
+    [0.76, { lean: -6, an: [182, 8], af: [188, 6], ln: [20, 80], lf: [-8, 70] }],
+    [T_SLAM, SLAM2_A],
+    [1, SLAM2_B],
   ],
   // tomahawk
   [
     [0, TAKEOFF],
-    [0.22, { lean: -4, an: [130, 60], af: [40, 60], ln: [30, 70], lf: [-20, 50], ball: 'n' }],
-    [0.5, { lean: -26, an: [204, 76], af: [70, 30], ln: [-12, 98], lf: [-34, 84], ball: 'n' }],
-    [0.68, { lean: -8, an: [176, 30], af: [40, 40], ln: [10, 70], lf: [-20, 60], ball: 'n' }],
-    [0.84, { ...SLAM_ONE, lean: 18, ball: 'n' }],
-    [1, { ...SLAM_ONE, lean: 14, ln: [46, 26], lf: [16, 20], ball: 'n' }],
+    [0.2, { lean: -6, an: [140, 60], af: [40, 60], ln: [30, 70], lf: [-20, 50], ball: 'n' }],
+    [0.45, { lean: -32, an: [222, 82], af: [80, 30], ln: [-16, 102], lf: [-38, 90], ball: 'n' }],
+    [0.62, { lean: -34, an: [228, 70], af: [86, 24], ln: [-20, 106], lf: [-42, 94], ball: 'n' }],
+    [0.76, { lean: -10, an: [196, 24], af: [40, 40], ln: [6, 76], lf: [-22, 66], ball: 'n' }],
+    [T_SLAM, SLAM1_A],
+    [1, SLAM1_B],
   ],
   // windmill
   [
     [0, TAKEOFF],
-    [0.18, { lean: 2, an: [62, 10], af: [30, 50], ln: [50, 62], lf: [-30, 60], ball: 'n' }],
-    [0.36, { lean: -4, an: [-22, 6], af: [50, 40], ln: [54, 66], lf: [-34, 64], ball: 'n' }],
-    [0.52, { lean: -10, an: [-112, 6], af: [70, 30], ln: [56, 70], lf: [-36, 70], ball: 'n' }],
-    [0.68, { lean: -4, an: [-200, 6], af: [40, 40], ln: [50, 60], lf: [-20, 60], ball: 'n' }],
-    [0.84, { ...SLAM_ONE, an: [-210, -70], ball: 'n' }],
-    [1, { ...SLAM_ONE, an: [-214, -76], lean: 8, ball: 'n' }],
+    [0.14, { lean: 2, an: [64, 8], af: [30, 50], ln: [50, 62], lf: [-30, 60], ball: 'n' }],
+    [0.28, { lean: 0, an: [0, 4], af: [50, 40], ln: [54, 66], lf: [-34, 64], ball: 'n' }],
+    [0.42, { lean: -6, an: [-66, 4], af: [64, 34], ln: [56, 70], lf: [-36, 70], ball: 'n' }],
+    [0.56, { lean: -12, an: [-128, 4], af: [74, 28], ln: [56, 72], lf: [-36, 72], ball: 'n' }],
+    [0.72, { lean: -8, an: [-190, 4], af: [40, 40], ln: [30, 70], lf: [-24, 66], ball: 'n' }],
+    [T_SLAM, { ...SLAM1_A, an: [-188, -50] }],
+    [1, { ...SLAM1_B, an: [-190, -58] }],
   ],
   // spin360
   [
@@ -175,36 +188,39 @@ const DUNKS: Key[][] = [
     [0.2, { lean: 6, an: [40, 100], af: [50, 100], ln: [50, 84], lf: [10, 70] }],
     [0.3, { lean: 4, an: [50, 110], af: [60, 105], ln: [20, 80], lf: [56, 90], flip: true }],
     [0.5, { lean: -6, an: [150, 60], af: [156, 56], ln: [10, 70], lf: [50, 96], flip: true }],
-    [0.62, { lean: -10, an: [178, 50], af: [184, 48], ln: [54, 90], lf: [14, 74] }],
-    [0.86, { lean: 16, an: [150, -70], af: [156, -70], ln: [48, 36], lf: [20, 30] }],
-    [1, { lean: 12, an: [146, -76], af: [152, -76], ln: [54, 30], lf: [28, 24] }],
+    [0.62, { lean: -12, an: [184, 50], af: [190, 48], ln: [54, 90], lf: [14, 74] }],
+    [0.76, { lean: -6, an: [182, 8], af: [188, 6], ln: [20, 80], lf: [-8, 70] }],
+    [T_SLAM, SLAM2_A],
+    [1, SLAM2_B],
   ],
   // frontFlip
   [
     [0, TAKEOFF],
     [0.14, { lean: 20, rot: 0, an: [50, 100], af: [56, 100], ln: [80, 110], lf: [60, 100] }],
-    [0.68, { lean: 24, rot: 360, an: [56, 104], af: [62, 104], ln: [100, 130], lf: [86, 122] }],
-    [0.76, { lean: 0, rot: 360, an: [170, 30], af: [176, 30], ln: [40, 70], lf: [10, 60] }],
-    [0.88, { lean: 16, rot: 360, an: [150, -70], af: [156, -70], ln: [48, 36], lf: [20, 30] }],
-    [1, { lean: 12, rot: 360, an: [146, -76], af: [152, -76], ln: [54, 30], lf: [28, 24] }],
+    [0.66, { lean: 24, rot: 360, an: [56, 104], af: [62, 104], ln: [100, 130], lf: [86, 122] }],
+    [0.76, { lean: -6, rot: 360, an: [182, 10], af: [188, 8], ln: [20, 76], lf: [-8, 66] }],
+    [T_SLAM, { ...SLAM2_A, rot: 360 }],
+    [1, { ...SLAM2_B, rot: 360 }],
   ],
   // cannonball
   [
     [0, TAKEOFF],
-    [0.2, { lean: 26, an: [66, 62], af: [72, 62], ln: [100, 130], lf: [90, 122] }],
-    [0.52, { lean: 34, an: [72, 66], af: [78, 66], ln: [118, 152], lf: [108, 144] }],
-    [0.68, { lean: -14, an: [184, 44], af: [190, 42], ln: [-14, 50], lf: [-34, 70] }],
-    [0.86, { lean: 18, an: [150, -70], af: [156, -70], ln: [50, 36], lf: [24, 30] }],
-    [1, { lean: 12, an: [146, -76], af: [152, -76], ln: [56, 30], lf: [30, 24] }],
+    [0.18, { lean: 30, an: [62, 70], af: [68, 70], ln: [108, 140], lf: [100, 132] }],
+    [0.5, { lean: 42, an: [58, 84], af: [64, 84], ln: [128, 162], lf: [120, 154], sy: 0.9 }],
+    [0.6, { lean: 40, an: [58, 84], af: [64, 84], ln: [128, 162], lf: [120, 154], sy: 0.9 }],
+    [0.74, { lean: -14, an: [186, 6], af: [192, 4], ln: [-20, 12], lf: [-38, 28], sy: 1.18 }],
+    [T_SLAM, SLAM2_A],
+    [1, SLAM2_B],
   ],
   // superman
   [
     [0, TAKEOFF],
-    [0.2, { lean: 6, rot: 50, head: -45, an: [150, 20], af: [156, 20], ln: [10, 20], lf: [-6, 30] }],
-    [0.4, { lean: 0, rot: 82, head: -80, an: [178, 2], af: [172, 6], ln: [-4, 4], lf: [6, 12] }],
-    [0.62, { lean: -4, rot: 84, head: -80, an: [182, 0], af: [176, 4], ln: [-8, 2], lf: [4, 16] }],
-    [0.86, { lean: 14, rot: 20, an: [152, -66], af: [158, -66], ln: [20, 30], lf: [-10, 40] }],
-    [1, { lean: 12, rot: 0, an: [146, -76], af: [152, -76], ln: [50, 30], lf: [24, 24] }],
+    [0.18, { lean: 6, rot: 50, head: -45, an: [150, 20], af: [156, 20], ln: [10, 20], lf: [-6, 30] }],
+    [0.36, { lean: 0, rot: 88, head: -88, an: [180, 0], af: [174, 4], ln: [-4, 4], lf: [6, 12], sy: 1.08 }],
+    [0.64, { lean: -4, rot: 90, head: -90, an: [182, 0], af: [176, 4], ln: [-8, 2], lf: [4, 16], sy: 1.1 }],
+    [0.76, { lean: 4, rot: 44, head: -44, an: [178, -10], af: [184, -12], ln: [0, 40], lf: [-20, 50] }],
+    [T_SLAM, SLAM2_A],
+    [1, SLAM2_B],
   ],
 ];
 
@@ -224,8 +240,8 @@ const CELEBRATE = [
 
 export const ANIMS: Record<AnimId, AnimDef> = {
   stand: def(true, 0.9, 4, [
-    [0, { lean: 3, an: [6, 16], af: [-10, 20], ln: [10, 6], lf: [-10, 8] }],
-    [0.5, { lean: 5, an: [8, 24], af: [-8, 26], ln: [13, 14], lf: [-12, 16] }],
+    [0, { lean: 3, an: [-26, 26], af: [-4, 18], ln: [10, 6], lf: [-10, 8] }],
+    [0.5, { lean: 5, an: [-24, 34], af: [-2, 24], ln: [13, 14], lf: [-12, 16] }],
   ]),
   defend: def(true, 0.5, 4, [
     [0, { lean: 16, an: [70, 40], af: [-46, -30], ln: [38, 55], lf: [-28, 35] }],
@@ -280,7 +296,7 @@ export const ANIMS: Record<AnimId, AnimDef> = {
     [1, { lean: 14, an: [104, -12], af: [110, -12], ln: [32, 26], lf: [-22, 8] }],
   ], { ball: 'both' }),
   catch: def(false, 0.25, 4, [
-    [0, { lean: 8, an: [80, 10], af: [86, 10], ln: [16, 16], lf: [-12, 14] }],
+    [0, { lean: 6, an: [128, 14], af: [136, 12], ln: [16, 16], lf: [-12, 14] }],
     [1, { lean: 4, an: [30, 100], af: [38, 100], ln: [12, 12], lf: [-10, 12] }],
   ], { ball: 'both' }),
   pumpFake: def(false, 0.4, 6, [
@@ -335,7 +351,7 @@ export const ANIMS: Record<AnimId, AnimDef> = {
   hang: def(true, 0.9, 6, [
     [0, { lean: 7, ln: [26, 30], lf: [10, 42] }],
     [0.5, { lean: -7, ln: [-20, 26], lf: [-32, 46] }],
-  ], { hipY: 1, an: [178, 2], af: [173, 4] }),
+  ], { hipY: 1, an: [170, 6], af: [186, -4] }),
   land: def(false, 0.3, 5, [
     [0, { lean: 22, an: [40, 30], af: [-20, 40], ln: [50, 96], lf: [20, 86] }],
     [0.4, { lean: 26, an: [50, 30], af: [-10, 40], ln: [56, 106], lf: [26, 96] }],

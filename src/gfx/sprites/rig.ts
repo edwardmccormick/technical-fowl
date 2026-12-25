@@ -26,6 +26,10 @@ export interface Pose {
   flip: boolean;
   ball: BallMode;
   bounce: number;
+  /** Stretch (above 1) or squash (below 1) of the body lengths. */
+  sy: number;
+  /** Open beak. */
+  mouth: boolean;
 }
 
 export const BODY = {
@@ -59,7 +63,14 @@ export const BODY = {
   fingerLen: 4.6,
   fingerSplay: 30,
   wingFeather: 5,
-  shrug: 3,
+  shrug: 4,
+  headTall: 17,
+  raiseClear: 5,
+  minStretch: 1.22,
+  maxStretch: 2.6,
+  shoulderBack: 2.6,
+  neckDodge: [8, 1.5],
+  headRotStep: 15,
   shortsCover: 0.8,
   shortsFlare: 1.5,
   headScale: 1,
@@ -157,6 +168,8 @@ export interface Skel {
   toeN: Pt;
   toeF: Pt;
   headRot: number;
+  raiseN: number;
+  raiseF: number;
   /** Body tilt in degrees: lean plus rotation. */
   tilt: number;
   ball: { x: number; y: number; behind: boolean };
@@ -175,32 +188,38 @@ function add(a: Pt, b: Pt): Pt {
 /** Joint positions relative to the anchor, y down. */
 export function solve(p: Pose, d: Dims): Skel {
   const k = d.k;
-  const spine = (len: number): Pt => ({ x: Math.sin(p.lean * RAD) * len, y: Math.cos(p.lean * RAD) * len });
+  const spine = (len: number): Pt => ({ x: Math.sin(p.lean * RAD) * len * p.sy, y: Math.cos(p.lean * RAD) * len * p.sy });
   const pelvis: Pt = { x: 0, y: 0 };
   const waist = spine(2.6 * k);
   const chestC = spine(d.torso - d.chestR + 1.2 * k);
   const shoulders = spine(d.torso - d.armR * 0.6);
   const collar = spine(d.torso - 0.5 * k);
-  const na = p.lean * 0.45;
-  const neck = add(collar, { x: Math.sin(na * RAD) * (d.neck + 1.5 * k) + 0.6 * k, y: Math.cos(na * RAD) * (d.neck + 1.5 * k) });
-  const shrug = (a: number) => Math.max(0, -Math.cos(a * RAD)) * BODY.shrug * k;
-  const shN = add(shoulders, { x: -2.6 * k, y: shrug(p.an[0]) });
-  const shF = add(shoulders, { x: 2.2 * k, y: 0.5 * k + shrug(p.af[0]) });
+  const raise = (a: number) => Math.max(0, -Math.cos(a * RAD));
+  const rN = raise(p.an[0]);
+  const rF = raise(p.af[0]);
+  const na = p.lean * 0.45 + rN * (BODY.neckDodge[0] + d.sp.neck * BODY.neckDodge[1]);
+  const neck = add(collar, { x: Math.sin(na * RAD) * (d.neck + 1.5 * k) + (0.6 + rN * 1.6) * k, y: Math.cos(na * RAD) * (d.neck + 1.5 * k) });
+  const need = d.neck + 1.5 * k + BODY.headTall * d.headScale + BODY.raiseClear * k;
+  const full = Math.max(BODY.minStretch, Math.min(BODY.maxStretch, need / (d.upperArm + d.forearm)));
+  const stretch = (r: number) => (1 + (full - 1) * r ** 1.4) * p.sy;
+  const shN = add(shoulders, { x: (-2.6 - rN * BODY.shoulderBack) * k, y: rN * BODY.shrug * k });
+  const shF = add(shoulders, { x: 2.2 * k, y: (0.5 + rF * BODY.shrug) * k });
   const hipN = add(pelvis, { x: -0.9 * k, y: 0 });
   const hipF = add(pelvis, { x: 1.5 * k, y: 0.4 * k });
-  const arm = (sh: Pt, a: [number, number]) => {
-    const el = add(sh, dir(a[0], d.upperArm));
-    const ha = add(el, dir(a[0] + a[1], d.forearm));
+  const arm = (sh: Pt, a: [number, number], r: number) => {
+    const m = stretch(r);
+    const el = add(sh, dir(a[0], d.upperArm * m));
+    const ha = add(el, dir(a[0] + a[1], d.forearm * m));
     return [el, ha];
   };
   const leg = (hip: Pt, l: [number, number]) => {
-    const kn = add(hip, dir(l[0], d.thigh));
-    const an = add(kn, dir(l[0] - l[1], d.shin));
+    const kn = add(hip, dir(l[0], d.thigh * p.sy));
+    const an = add(kn, dir(l[0] - l[1], d.shin * p.sy));
     const toe = add(an, dir(l[0] - l[1] + 84, d.toeLen));
     return [kn, an, toe];
   };
-  const [elN, haN] = arm(shN, p.an);
-  const [elF, haF] = arm(shF, p.af);
+  const [elN, haN] = arm(shN, p.an, rN);
+  const [elF, haF] = arm(shF, p.af, rF);
   const [knN, anN, toeN] = leg(hipN, p.ln);
   const [knF, anF, toeF] = leg(hipF, p.lf);
   const pts = [pelvis, waist, chestC, shoulders, collar, neck, shN, shF, elN, elF, haN, haF, hipN, hipF, knN, knF, anN, anF, toeN, toeF];
@@ -271,10 +290,12 @@ export function solve(p: Pose, d: Dims): Skel {
   }
 
   let headRot = (((p.rot + p.head) % 360) + 360) % 360;
-  headRot = (Math.round(headRot / 45) * 45) % 360;
+  headRot = (Math.round(headRot / BODY.headRotStep) * BODY.headRotStep) % 360;
   return {
     pelvis, waist, chestC, shoulders, collar, neck, shN, shF, elN, elF, haN, haF, hipN, hipF, knN, knF, anN, anF, toeN, toeF,
     headRot,
+    raiseN: rN,
+    raiseF: rF,
     tilt: p.lean * 0.6 + p.rot,
     ball,
   };
@@ -322,7 +343,7 @@ export function makePalette(look: AthleteLook, sp: SpeciesBody): Palette {
     plumFar: farRamp(plum),
     wing,
     wingFar: farRamp(wing),
-    neck: sp.neckCol ? featherRamp(sp.neckCol, tone) : plum,
+    neck: sp.neckCol ? ramp(sp.neckCol) : plum,
     leg,
     legFar: farRamp(leg),
     tail: sp.tailCol ? featherRamp(sp.tailCol, tone) : darker(plum),
@@ -345,8 +366,9 @@ const DIGITS = [
   '111100111001111', '111100111101111', '111001001001001', '111101111101111', '111101111001111',
 ];
 
-function drawNumber(g: Grid, cx: number, cy: number, n: number, c: number, s: number): void {
-  const text = String(Math.max(0, Math.min(99, Math.round(n) || 0)));
+function drawNumber(g: Grid, cx: number, cy: number, n: number, c: number, s: number, mirror: boolean): void {
+  let text = String(Math.max(0, Math.min(99, Math.round(n) || 0)));
+  if (mirror) text = text.split('').reverse().join('');
   const w = (text.length * 4 - 1) * s;
   let x = Math.round(cx - w / 2);
   const y = Math.round(cy - 2.5 * s);
@@ -354,7 +376,7 @@ function drawNumber(g: Grid, cx: number, cy: number, n: number, c: number, s: nu
   for (const ch of text) {
     const bits = DIGITS[ch.charCodeAt(0) - 48];
     for (let i = 0; i < 15; i++) {
-      if (bits[i] === '1') g.rect(x + (i % 3) * s, y + Math.floor(i / 3) * s, s, s, c);
+      if (bits[i] === '1') g.rect(x + (mirror ? 2 - (i % 3) : i % 3) * s, y + Math.floor(i / 3) * s, s, s, c);
     }
     x += 4 * s;
   }
@@ -378,7 +400,7 @@ function unitv(a: Pt, b: Pt): Pt {
   return { x: dx / n, y: dy / n };
 }
 
-function wing(part: Grid, sh: Pt, el: Pt, ha: Pt, d: Dims, body: Ramp, tip: Ramp): void {
+function wing(part: Grid, sh: Pt, el: Pt, ha: Pt, d: Dims, body: Ramp, tip: Ramp, raise: number): void {
   const k = d.k;
   const f = BODY.wingFeather * k;
   const u1 = unitv(sh, el);
@@ -402,9 +424,12 @@ function wing(part: Grid, sh: Pt, el: Pt, ha: Pt, d: Dims, body: Ramp, tip: Ramp
   ts.forEach((t, i) => {
     blade(lerpPt(el, ha, t), b2.x - u2.x * 0.55, b2.y - u2.y * 0.55, f * (1 + i * 0.16) + d.wristR, 2.2 * k, i % 2 ? tip[1] : tip[2]);
   });
-  for (const a of [BODY.fingerSplay, 0, -BODY.fingerSplay]) {
+  const splay = BODY.fingerSplay * (1 + raise * 0.5);
+  const fan = raise > 0.6 ? [1.3, -1.3, 0.65, -0.65, 0] : [1, -1, 0];
+  for (const m of fan) {
+    const a = m * splay;
     const v = rotv(u2, a);
-    const len = BODY.fingerLen * k * (a === 0 ? 1.15 : 0.9);
+    const len = BODY.fingerLen * k * (m === 0 ? 1.15 : 0.9) * (1 + raise * 0.55);
     part.cap(ha.x, ha.y, 1.25 * k, ha.x + v.x * len, ha.y + v.y * len, 0.85 * k, tip);
   }
   part.cap(sh.x, sh.y, d.armR, el.x, el.y, d.elbowR, body);
@@ -541,6 +566,10 @@ function tail(part: Grid, sk: Skel, d: Dims, pal: Palette): void {
 
 export interface DrawOpts {
   showNumber: boolean;
+  /** The frame is mirrored afterwards: draw the digits mirrored so they read correctly. */
+  mirrorNumber: boolean;
+  /** Back view: the number sits between the shoulders. */
+  backNumber: boolean;
   jerseyNumber: number;
   /** The portrait leaves the legs and the tail out. */
   legs: boolean;
@@ -554,7 +583,7 @@ export function drawBody(main: Grid, part: Grid, sk: Skel, d: Dims, pal: Palette
     part.stamp(main, OUTLINE);
   }
 
-  wing(part, sk.shF, sk.elF, sk.haF, d, pal.plumFar, pal.wingFar);
+  wing(part, sk.shF, sk.elF, sk.haF, d, pal.plumFar, pal.wingFar, sk.raiseF);
   part.stamp(main, OUTLINE);
 
   if (o.legs) {
@@ -579,7 +608,7 @@ export function drawBody(main: Grid, part: Grid, sk: Skel, d: Dims, pal: Palette
   const tilt = ((sk.tilt % 360) + 540) % 360 - 180;
   if (o.showNumber && Math.abs(tilt) <= BODY.numberMaxTilt) {
     const c = lerpPt(sk.waist, sk.chestC, 0.6);
-    drawNumber(part, c.x + d.chestR * 0.2, c.y, o.jerseyNumber, pal.number, Math.max(1, Math.round(k * 0.6)));
+    drawNumber(part, c.x + d.chestR * (o.backNumber ? -0.1 : 0.4), c.y, o.jerseyNumber, pal.number, Math.max(1, Math.round(k * 0.6)), o.mirrorNumber);
   }
   part.onlyFilled = true;
   part.ell(sk.collar.x + 0.5 * k, sk.collar.y, d.neckR + 2.4 * k, d.neckR + 1.6 * k, pal.trim[1]);
@@ -604,17 +633,10 @@ export function drawBody(main: Grid, part: Grid, sk: Skel, d: Dims, pal: Palette
   }
   part.stamp(main, OUTLINE);
 
-  const raised = sk.haN.y < sk.neck.y - 2 * k && sk.elN.y < sk.shN.y;
-  if (raised) {
-    wing(part, sk.shN, sk.elN, sk.haN, d, pal.plum, pal.wing);
-    part.stamp(main, OUTLINE);
-  }
   part.blitRot(head, Math.round(sk.neck.x), Math.round(sk.neck.y), sk.headRot);
   const headTop = part.minY - 1 - part.oy;
   part.stamp(main, OUTLINE);
-  if (!raised) {
-    wing(part, sk.shN, sk.elN, sk.haN, d, pal.plum, pal.wing);
-    part.stamp(main, OUTLINE);
-  }
+  wing(part, sk.shN, sk.elN, sk.haN, d, pal.plum, pal.wing, sk.raiseN);
+  part.stamp(main, OUTLINE);
   return headTop;
 }

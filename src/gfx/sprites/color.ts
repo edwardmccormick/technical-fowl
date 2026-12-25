@@ -79,10 +79,10 @@ export const PLUMAGE_TINTS: readonly (readonly [Rgb, number] | null)[] = [
 ];
 
 /** Plumage variant: tone 0 is the natural color, 1..5 are tints. */
-export function tintHex(hex: string, tone: number): Rgb {
+export function tintHex(hex: string, tone: number, strength = 1): Rgb {
   const base = parseHex(hex);
   const t = PLUMAGE_TINTS[Math.max(0, Math.min(PLUMAGE_TINTS.length - 1, Math.round(tone) || 0))];
-  return t ? mixRgb(base, t[0], t[1]) : base;
+  return t ? mixRgb(base, t[0], t[1] * strength) : base;
 }
 
 function rampOf(base: Rgb): Ramp {
@@ -95,8 +95,8 @@ function rampOf(base: Rgb): Ramp {
   ];
 }
 
-export function featherRamp(hex: string, tone: number): Ramp {
-  return rampOf(tintHex(hex, tone));
+export function featherRamp(hex: string, tone: number, strength = 1): Ramp {
+  return rampOf(tintHex(hex, tone, strength));
 }
 
 export function farRamp(r: Ramp): Ramp {
