@@ -10,6 +10,7 @@ import {
   type Uniform,
 } from '../shared/types';
 import { BOSS_TEAM_ROWS, SECRET_TEAM_ROWS, TEAM_ROWS, type AthleteRow, type TeamRow, type TeamTier } from './leagueData';
+import { speciesTraits } from './species';
 
 export type { TeamTier } from './leagueData';
 
@@ -67,6 +68,7 @@ function buildAthlete(teamId: string, row: AthleteRow): AthleteDef {
     attrs,
     appearance: { headId, skinTone, jerseyNumber },
     archetype,
+    ...speciesTraits(headId),
   };
 }
 
@@ -118,20 +120,13 @@ function pairScore(a: AthleteDef, b: AthleteDef): number {
   }, 0);
 }
 
-/** The two athletes who cover the most attributes between them, stronger athlete first. */
+/** The team's star (first on the roster) and the teammate who complements the star best. */
 export function bestPair(team: Team): [AthleteDef, AthleteDef] {
-  let best: [AthleteDef, AthleteDef] = [team.roster[0], team.roster[1]];
-  let bestScore = -Infinity;
-  team.roster.forEach((a, i) => {
-    for (const b of team.roster.slice(i + 1)) {
-      const score = pairScore(a, b);
-      if (score > bestScore) {
-        bestScore = score;
-        best = attrTotal(b.attrs) > attrTotal(a.attrs) ? [b, a] : [a, b];
-      }
-    }
-  });
-  return best;
+  const [star, ...others] = team.roster;
+  const partner = others.reduce((best, candidate) =>
+    pairScore(star, candidate) > pairScore(star, best) ? candidate : best,
+  );
+  return [star, partner];
 }
 
 /** Strength of the team's best pair on a 0..100 scale. */

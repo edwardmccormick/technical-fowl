@@ -24,6 +24,9 @@ export type Archetype =
   | 'wing'
   | 'custom';
 
+/** surePass: defenders cannot intercept or deflect this athlete's passes. */
+export type AthleteTrait = 'surePass';
+
 export interface Appearance {
   /** Key into the head catalog (src/gfx/sprites). Unknown ids fall back to a default head. */
   headId: string;
@@ -41,6 +44,7 @@ export const HUMAN_HEAD_IDS = [
 export const SECRET_HEAD_IDS = [
   'kiwi', 'dodo', 'turkey', 'vulture', 'chick', 'rubberduck', 'phoenix', 'robobird',
   'shoebill', 'cassowary', 'hummingbird', 'pirateparrot', 'kingduck', 'bonebird', 'dinobird', 'decoy',
+  'man',
 ] as const;
 /** Species available from the start. Same list as HUMAN_HEAD_IDS; the old name stays for callers. */
 export const BASE_SPECIES_IDS = HUMAN_HEAD_IDS;
@@ -78,6 +82,8 @@ export interface AthleteDef {
   attrs: Attributes;
   appearance: Appearance;
   archetype: Archetype;
+  /** Special abilities that the sim honors. */
+  traits?: AthleteTrait[];
 }
 
 export type PerkId =

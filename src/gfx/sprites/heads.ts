@@ -191,7 +191,7 @@ function tufts(h: HeadPainter, c: number, list: [number, number, number, number]
 type BaseId = (typeof HUMAN_HEAD_IDS)[number];
 type SecretId = (typeof SECRET_HEAD_IDS)[number];
 
-const HEADS: Record<BaseId | SecretId, HeadFn> = {
+const HEADS = {
   mallard(h) {
     const green = h.f('#1f9a50');
     dome(h, green);
@@ -598,6 +598,35 @@ const HEADS: Record<BaseId | SecretId, HeadFn> = {
     h.ell(2.6, -10.6, 2, 2, WHITE);
     h.ell(2.6, -10.6, 1.1, 1.1, INK);
   },
+} as Record<BaseId | SecretId, HeadFn>;
+
+HEADS.man = (h) => {
+  const sk = h.f('#f2c9a4');
+  const hair = h.f('#e8c458');
+  h.ell(-5.5, -8, 3.4, 6.4, hair);
+  h.ell(-0.5, -16.6, 7.4, 3.6, hair);
+  h.ell(0, -10.5, 7.4, 8, sk);
+  h.ell(2.2, -6, 5.3, 5.5, sk);
+  h.tint((x, y) => y <= -14.4 + Math.max(0, x - 2) * 0.5 || (x <= -3 && y <= -3), hair);
+  h.over(() => {
+    h.line(-6, -15, 3, -17.4, hair[0]);
+    h.line(-7, -11, -4, -5, hair[2]);
+    h.line(1, -15, 6, -13.6, hair[2]);
+  });
+  h.ell(-2.2, -9, 1.4, 2, sk[2]);
+  h.rect(1, -12, 3, 2, WHITE);
+  h.rect(3, -12, 1, 2, INK);
+  h.rect(6, -12, 2, 2, WHITE);
+  h.rect(7, -12, 1, 2, INK);
+  h.rect(0, -13, 4, 1, hair[3]);
+  h.rect(6, -13, 2, 1, hair[3]);
+  h.rect(5, -10, 1, 3, sk[2]);
+  h.rect(5, -8, 2, 1, sk[3]);
+  const stache = h.f('#a8782a');
+  h.rect(2, -7, 6, 2, stache[1]);
+  h.rect(2, -5, 1, 1, stache[2]);
+  h.rect(7, -5, 1, 1, stache[2]);
+  h.rect(3, -4, 4, 1, MOUTH);
 };
 
 export type TailKind = 'none' | 'stub' | 'tuft' | 'fan' | 'sickle' | 'long' | 'flame';
@@ -622,11 +651,14 @@ export interface SpeciesBody {
   tailSize: number;
   headK: number;
   foot: number;
+  feet: 'sneaker' | 'bare';
+  /** Human limbs: arms with hands, legs with tube socks. */
+  human: boolean;
 }
 
 const DEF_BODY: SpeciesBody = {
   plum: '#a08a70', leg: '#f08a1c', legLen: 1, legThick: 1, neck: 1, curve: 0, round: 1, pear: 1,
-  chest: 1, tail: 'tuft', tailSize: 1, headK: 1, foot: 1,
+  chest: 1, tail: 'tuft', tailSize: 1, headK: 1, foot: 1, feet: 'sneaker', human: false,
 };
 
 function body(o: Partial<SpeciesBody>): SpeciesBody {
@@ -654,8 +686,8 @@ const BODIES: Record<BaseId | SecretId, SpeciesBody> = {
   dodo: body({ plum: '#8a96a8', wing: '#6a768a', leg: '#e6c040', legLen: 0.76, legThick: 1.2, round: 1.3, pear: 1.16, tailCol: '#f2efe8', neck: 2, foot: 1.2 }),
   turkey: body({ plum: '#5c3c24', neckCol: '#d85a6a', leg: '#d09a9a', round: 1.16, neck: 4, curve: 0.2, tail: 'fan', tailCol: '#7a4a26', tailSize: 0.66 }),
   vulture: body({ plum: '#3c323a', neckCol: '#e58c8c', leg: '#cfc6b4', neck: 5, curve: 0.4, tailSize: 1.2 }),
-  chick: body({ plum: '#ffe04a', leg: '#f08a1c', legLen: 0.5, round: 1.3, pear: 1.2, tail: 'stub', headK: 1.14, neck: 0 }),
-  rubberduck: body({ plum: '#ffd82a', leg: '#f2541c', legLen: 0.5, round: 1.3, pear: 1.14, neck: 0 }),
+  chick: body({ feet: 'bare', plum: '#ffe04a', leg: '#f08a1c', legLen: 0.5, round: 1.3, pear: 1.2, tail: 'stub', headK: 1.14, neck: 0 }),
+  rubberduck: body({ feet: 'bare', plum: '#ffd82a', leg: '#f2541c', legLen: 0.5, round: 1.3, pear: 1.14, neck: 0 }),
   phoenix: body({ plum: '#e8401c', wing: '#ffb020', leg: '#f2c230', tail: 'flame', tailSize: 1.2 }),
   robobird: body({ plum: '#9aa4b8', wing: '#5c667c', leg: '#6a7488', tail: 'stub', legThick: 1.2 }),
   shoebill: body({ plum: '#7a8a9a', wing: '#5a6a7a', leg: '#4c4c5a', legLen: 1.24, neck: 5, curve: 0.2 }),
@@ -663,9 +695,10 @@ const BODIES: Record<BaseId | SecretId, SpeciesBody> = {
   hummingbird: body({ plum: '#1fb86a', wing: '#2a6a5a', leg: '#4c4c5a', legLen: 0.6, legThick: 0.8, round: 0.9, tail: 'stub', headK: 0.95 }),
   pirateparrot: body({ plum: '#d8262e', wing: '#2456c8', leg: '#6e6876', tail: 'long', tailCol: '#2456c8', tailSize: 1.2 }),
   kingduck: body({ plum: '#f6f6f2', leg: '#f08a1c' }),
-  bonebird: body({ plum: '#ece6d0', wing: '#cfc8b0', leg: '#d8d0b8', round: 0.86, tail: 'none', legThick: 0.9 }),
+  bonebird: body({ feet: 'bare', plum: '#ece6d0', wing: '#cfc8b0', leg: '#d8d0b8', round: 0.86, tail: 'none', legThick: 0.9 }),
   dinobird: body({ plum: '#4fae3a', wing: '#d8262e', leg: '#c8a040', tail: 'long', tailCol: '#3f8f30', tailSize: 1.3, legThick: 1.25, foot: 1.2 }),
-  decoy: body({ plum: '#9a6a3a', wing: '#6e4a28', leg: '#5a3a20', round: 1.16, tail: 'stub' }),
+  decoy: body({ feet: 'bare', plum: '#9a6a3a', wing: '#6e4a28', leg: '#5a3a20', round: 1.16, tail: 'stub' }),
+  man: body({ human: true, plum: '#f2c9a4', leg: '#f2c9a4', legLen: 1.1, legThick: 1.9, round: 0.9, tail: 'none', neck: 0.5 }),
 };
 
 const LABELS: Record<BaseId | SecretId, string> = {
@@ -675,7 +708,7 @@ const LABELS: Record<BaseId | SecretId, string> = {
   dodo: 'DODO', turkey: 'TURKEY', vulture: 'VULTURE', chick: 'GIANT CHICK', rubberduck: 'RUBBER DUCK',
   phoenix: 'PHOENIX', robobird: 'ROBOBIRD', shoebill: 'SHOEBILL', cassowary: 'CASSOWARY',
   hummingbird: 'HUMMINGBIRD', pirateparrot: 'PIRATE PARROT', kingduck: 'KING DUCK', bonebird: 'BONE BIRD',
-  dinobird: 'DINO BIRD', decoy: 'DECOY',
+  dinobird: 'DINO BIRD', decoy: 'DECOY', man: 'MAN',
 };
 
 export interface HeadEntry {

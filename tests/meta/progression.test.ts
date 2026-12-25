@@ -251,7 +251,8 @@ describe('career ladder', () => {
       strength = next.strength;
       expect(isLeagueChampion(profile)).toBe(position > 30);
       expect(careerStage(profile)).toBe(position < 30 ? 'league' : position === 30 ? 'boss' : 'secret');
-      expect(availableHeads(profile)).not.toContain('kiwi');
+      expect(availableHeads(profile)).not.toContain('man');
+      expect(availableHeads(profile).includes('kiwi')).toBe(position === 33);
       expect(availableTeams(profile).some((entry) => entry.id === team.id)).toBe(true);
       profile = defeatTeams(profile, 1);
     }
@@ -259,7 +260,7 @@ describe('career ladder', () => {
     expect(nextOpponent(profile)).toBeNull();
     expect(careerStage(profile)).toBe('complete');
     expect(profile.unlocks).toEqual(
-      expect.arrayContaining(['head:kiwi', 'head:kingduck', 'team:lostmigration', 'modifier:alwaysOnFire']),
+      expect.arrayContaining(['head:man', 'head:kiwi', 'team:beanharbor', 'head:kingduck', 'team:lostmigration', 'modifier:alwaysOnFire']),
     );
   });
 

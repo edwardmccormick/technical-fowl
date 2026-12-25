@@ -50,6 +50,12 @@ export const BODY = {
   toeR: 1,
   toeSplay: 26,
   ankleUp: 1.6,
+  shoeUp: 4.6,
+  shoeLen: 6.4,
+  shoeScale: 1,
+  sockSplit: 0.42,
+  shortShorts: 0.5,
+  handR: 2.3,
   fingerLen: 4.6,
   fingerSplay: 30,
   wingFeather: 5,
@@ -85,6 +91,7 @@ export interface Dims {
   toeLen: number;
   headScale: number;
   standHip: number;
+  ankleUp: number;
   sp: SpeciesBody;
 }
 
@@ -115,9 +122,11 @@ export function makeDims(height: number, weight: number, bigHead: boolean, bodyS
     toeLen: Math.max(3, BODY.toeLen * k * sp.foot),
     headScale: (bigHead ? BODY.bigHeadScale : BODY.headScale) * keep * sp.headK,
     standHip: 0,
+    ankleUp: 0,
     sp,
   };
-  d.standHip = d.thigh + d.shin + BODY.ankleUp * k;
+  d.ankleUp = (sp.feet === 'sneaker' ? BODY.shoeUp : BODY.ankleUp) * k;
+  d.standHip = d.thigh + d.shin + d.ankleUp;
   return d;
 }
 
@@ -213,12 +222,12 @@ export function solve(p: Pose, d: Dims): Skel {
   if (Number.isNaN(p.hipY)) {
     const hs = d.headScale;
     const headC = add(neck, { x: Math.sin(p.rot * RAD) * 9 * hs, y: Math.cos(p.rot * RAD) * 9 * hs });
-    const up = BODY.ankleUp * k;
+    const up = d.ankleUp;
     const low = Math.min(
       anN.y - up,
       anF.y - up,
-      toeN.y - up * 0.7,
-      toeF.y - up * 0.7,
+      toeN.y - up * 0.8,
+      toeF.y - up * 0.8,
       haN.y - d.wristR,
       haF.y - d.wristR,
       pelvis.y - d.waistR,
@@ -285,6 +294,10 @@ export interface Palette {
   shortsFar: Ramp;
   trim: Ramp;
   second: Ramp;
+  shoe: Ramp;
+  shoeFar: Ramp;
+  sock: Ramp;
+  sockFar: Ramp;
   number: number;
   team: TeamRamps;
 }
@@ -301,6 +314,8 @@ export function makePalette(look: AthleteLook, sp: SpeciesBody): Palette {
     (h) => Math.abs(luma(parseHex(h)) - lp) > 70,
   );
   const leg = ramp(sp.leg);
+  const shoe: Ramp = [col('#ffffff'), col('#eceef4'), col('#b4b8cc'), col('#4a4660')];
+  const sock = ramp('#f4f4f8');
   const shorts: Ramp = [jersey[1], mix(jersey[1], jersey[2], 0.45), jersey[2], jersey[3]];
   return {
     plum,
@@ -316,6 +331,10 @@ export function makePalette(look: AthleteLook, sp: SpeciesBody): Palette {
     shortsFar: farRamp(shorts),
     trim,
     second,
+    shoe,
+    shoeFar: farRamp(shoe),
+    sock,
+    sockFar: farRamp(sock),
     number: col(pick ?? '#ffffff'),
     team: { primary: jersey, secondary: second, trim },
   };
@@ -366,6 +385,12 @@ function wing(part: Grid, sh: Pt, el: Pt, ha: Pt, d: Dims, body: Ramp, tip: Ramp
   const u2 = unitv(el, ha);
   const b1 = { x: -u1.y, y: u1.x };
   const b2 = { x: -u2.y, y: u2.x };
+  if (d.sp.human) {
+    part.cap(sh.x, sh.y, d.armR, el.x, el.y, d.elbowR, body);
+    part.cap(el.x, el.y, d.elbowR, ha.x, ha.y, d.wristR, body);
+    part.ell(ha.x + u2.x * k, ha.y + u2.y * k, BODY.handR * k, BODY.handR * k, body);
+    return;
+  }
   const blade = (base: Pt, vx: number, vy: number, len: number, w: number, c: number) => {
     const n = Math.hypot(vx, vy) || 1;
     const ux = vx / n;
@@ -386,20 +411,68 @@ function wing(part: Grid, sh: Pt, el: Pt, ha: Pt, d: Dims, body: Ramp, tip: Ramp
   part.cap(el.x, el.y, d.elbowR, ha.x, ha.y, d.wristR, body);
 }
 
-function leg(part: Grid, hip: Pt, kn: Pt, an: Pt, toe: Pt, d: Dims, plum: Ramp, bare: Ramp, shorts: Ramp): Pt {
-  const k = d.k;
+function sneaker(part: Grid, kn: Pt, an: Pt, toe: Pt, d: Dims, shoe: Ramp, accent: Ramp): void {
+  const k = d.k * BODY.shoeScale;
   const u = unitv(an, toe);
-  for (const a of [-BODY.toeSplay, BODY.toeSplay, 0]) {
-    const v = rotv(u, a);
-    const len = d.toeLen * (a === 0 ? 1 : 0.82);
-    part.cap(an.x, an.y, BODY.toeR * k, an.x + v.x * len, an.y + v.y * len, BODY.toeR * k * 0.8, bare);
+  const n = { x: -u.y, y: u.x };
+  const s = unitv(an, kn);
+  const L = BODY.shoeLen * d.k * d.sp.foot;
+  const at = (a: number, b: number): Pt => ({ x: an.x + u.x * a + n.x * b, y: an.y + u.y * a + n.y * b });
+  const top = { x: an.x + s.x * 3.4 * k, y: an.y + s.y * 3.4 * k };
+  part.cap(top.x, top.y, 2.4 * k, an.x, an.y, 2.6 * k, shoe);
+  const heel = at(-0.8 * k, 0.6 * k);
+  const tip = at(L, 1.5 * k);
+  part.cap(heel.x, heel.y, 2.8 * k, tip.x, tip.y, 2.1 * k, shoe);
+  part.onlyFilled = true;
+  part.ell(top.x, top.y, 2.6 * k, 1.5 * k, accent[1]);
+  const s0 = at(0.5 * k, 0.4 * k);
+  const s1 = at(L * 0.55, -0.6 * k);
+  part.line(s0.x, s0.y, s1.x, s1.y, accent[1]);
+  part.line(s0.x, s0.y + 1, s1.x, s1.y + 1, accent[2]);
+  for (const a of [0.42, 0.68]) {
+    const q = at(L * a, -1.3 * k + a * 1.2 * k);
+    part.put(Math.round(q.x), Math.round(q.y), shoe[3]);
   }
-  part.cap(an.x, an.y, BODY.toeR * k, an.x - u.x * 2.2 * k, an.y - u.y * 2.2 * k, 0.7 * k, bare);
-  part.cap(kn.x, kn.y, d.shankR, an.x, an.y, d.shankR, bare);
-  part.ell(kn.x, kn.y, d.shankR + 0.9 * k, d.shankR + 0.9 * k, bare);
-  const drum = lerpPt(hip, kn, 0.92);
-  part.cap(hip.x, hip.y, d.thighR, drum.x, drum.y, d.shankR + 1.1 * k, plum);
-  const hem = lerpPt(hip, kn, BODY.shortsCover);
+  part.onlyFilled = false;
+  const a0 = at(-2.6 * k, 3.4 * k);
+  const a1 = at(L + 1 * k, 3.4 * k);
+  part.cap(a0.x, a0.y, 1.25 * k, a1.x, a1.y, 1.25 * k, [shoe[0], shoe[0], shoe[1], shoe[2]]);
+}
+
+function leg(part: Grid, hip: Pt, kn: Pt, an: Pt, toe: Pt, d: Dims, pal: Palette, far: boolean): Pt {
+  const k = d.k;
+  const sp = d.sp;
+  const plum = far ? pal.plumFar : pal.plum;
+  const bare = far ? pal.legFar : pal.leg;
+  const shorts = far ? pal.shortsFar : pal.shorts;
+  const u = unitv(an, toe);
+  if (sp.feet === 'bare') {
+    for (const a of [-BODY.toeSplay, BODY.toeSplay, 0]) {
+      const v = rotv(u, a);
+      const len = d.toeLen * (a === 0 ? 1 : 0.82);
+      part.cap(an.x, an.y, BODY.toeR * k, an.x + v.x * len, an.y + v.y * len, BODY.toeR * k * 0.8, bare);
+    }
+    part.cap(an.x, an.y, BODY.toeR * k, an.x - u.x * 2.2 * k, an.y - u.y * 2.2 * k, 0.7 * k, bare);
+  }
+  if (sp.human) {
+    const sock = far ? pal.sockFar : pal.sock;
+    part.cap(kn.x, kn.y, d.shankR + 0.5 * k, an.x, an.y, d.shankR, plum, sock, BODY.sockSplit);
+    part.onlyFilled = true;
+    for (const [t, c] of [[BODY.sockSplit + 0.08, pal.jersey[1]], [BODY.sockSplit + 0.2, pal.trim[1]]] as const) {
+      const q0 = lerpPt(kn, an, t);
+      const q1 = lerpPt(kn, an, t + 0.05);
+      part.cap(q0.x, q0.y, d.shankR + 0.6 * k, q1.x, q1.y, d.shankR + 0.6 * k, c);
+    }
+    part.onlyFilled = false;
+    part.cap(hip.x, hip.y, d.thighR, kn.x, kn.y, d.shankR + 0.7 * k, plum);
+  } else {
+    part.cap(kn.x, kn.y, d.shankR, an.x, an.y, d.shankR, bare);
+    part.ell(kn.x, kn.y, d.shankR + 0.9 * k, d.shankR + 0.9 * k, bare);
+    const drum = lerpPt(hip, kn, 0.92);
+    part.cap(hip.x, hip.y, d.thighR, drum.x, drum.y, d.shankR + 1.1 * k, plum);
+  }
+  if (sp.feet === 'sneaker') sneaker(part, kn, an, toe, d, far ? pal.shoeFar : pal.shoe, far ? pal.shortsFar : pal.jersey);
+  const hem = lerpPt(hip, kn, sp.human ? BODY.shortShorts : BODY.shortsCover);
   part.cap(hip.x, hip.y, d.thighR + 1.1 * k, hem.x, hem.y, d.thighR + BODY.shortsFlare * k, shorts);
   return hem;
 }
@@ -485,10 +558,10 @@ export function drawBody(main: Grid, part: Grid, sk: Skel, d: Dims, pal: Palette
   part.stamp(main, OUTLINE);
 
   if (o.legs) {
-    leg(part, sk.hipF, sk.knF, sk.anF, sk.toeF, d, pal.plumFar, pal.legFar, pal.shortsFar);
+    leg(part, sk.hipF, sk.knF, sk.anF, sk.toeF, d, pal, true);
     part.stamp(main, OUTLINE);
 
-    const hem = leg(part, sk.hipN, sk.knN, sk.anN, sk.toeN, d, pal.plum, pal.leg, pal.shorts);
+    const hem = leg(part, sk.hipN, sk.knN, sk.anN, sk.toeN, d, pal, false);
     part.ell(sk.pelvis.x, sk.pelvis.y, d.waistR + 0.6 * k, d.waistR * 0.85, pal.shorts);
     const s0 = lerpPt(sk.hipN, hem, 0.1);
     part.onlyFilled = true;

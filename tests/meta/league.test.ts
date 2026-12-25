@@ -51,9 +51,9 @@ function contrast(a: string, b: string): number {
 }
 
 describe('league', () => {
-  it('has 30 league teams, six per tier, and two secret teams', () => {
+  it('has 30 league teams, six per tier, and three secret teams', () => {
     expect(LEAGUE).toHaveLength(30);
-    expect(SECRET_TEAMS).toHaveLength(2);
+    expect(SECRET_TEAMS).toHaveLength(3);
     for (const tier of [1, 2, 3, 4, 5]) {
       expect(LEAGUE.filter((team) => team.tier === tier)).toHaveLength(6);
     }
@@ -142,13 +142,38 @@ describe('league', () => {
 
   it('orders the ladder from weakest to strongest, then The Geese, then the secret teams', () => {
     const order = ladderOrder();
-    expect(order).toHaveLength(33);
+    expect(order).toHaveLength(34);
     expect(order.slice(30)).toEqual([BOSS_TEAM, ...SECRET_TEAMS]);
     for (let i = 1; i < 30; i++) {
       const [before, after] = [order[i - 1], order[i]];
       expect(before.tier).toBeLessThanOrEqual(after.tier);
       if (before.tier === after.tier) expect(teamRating(before)).toBeLessThanOrEqual(teamRating(after));
     }
+  });
+
+  it('ends the ladder with LARRY MAN, the only athlete with a trait', () => {
+    const team = ladderOrder().at(-1)!;
+    expect(team).toMatchObject({ id: 'beanharbor', kind: 'secret' });
+    expect(team.roster[0]).toMatchObject({
+      name: 'LARRY MAN',
+      appearance: { headId: 'man', jerseyNumber: 33 },
+      traits: ['surePass'],
+      attrs: { shooting: 10, dunking: 1 },
+    });
+    expect(ATHLETES.filter((athlete) => athlete.traits)).toEqual([team.roster[0]]);
+  });
+
+  it('always fields the star first', () => {
+    for (const team of ALL) {
+      const [star, partner] = bestPair(team);
+      expect(star).toBe(team.roster[0]);
+      expect(partner).not.toBe(star);
+    }
+  });
+
+  it('dresses The Geese in white and red', () => {
+    expect(BOSS_TEAM.uniform.primary).toBe('#ffffff');
+    expect(BOSS_TEAM.roster.map((goose) => goose.appearance.jerseyNumber)).toEqual([33, 54]);
   });
 
   it('finds teams and athletes', () => {

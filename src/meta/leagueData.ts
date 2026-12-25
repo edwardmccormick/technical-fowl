@@ -389,11 +389,11 @@ export const TEAM_ROWS: TeamRow[] = [
 export const BOSS_TEAM_ROWS: TeamRow[] = [
   {
     id: 'thegeese', city: 'Retention Pond', name: 'The Geese', abbr: 'GSE', tier: 5,
-    colors: ['#2b2d2f', '#f4f1e8', '#a67c52'], logo: { shape: 'shield', icon: 'skull' }, arenaId: 'royal',
+    colors: ['#ffffff', '#d00000', '#d00000'], logo: { shape: 'shield', icon: 'skull' }, arenaId: 'royal',
     blurb: 'No special abilities. They are just jerks.',
     roster: [
-      ['GARY', 'Hisses First', 'bruiser', '8 8 8 9 7 8 8 7', 'goose', 1, 10],
-      ['DOUG', 'Also Hisses', 'defender', '7 8 8 8 8 7 9 7', 'goose', 5, 14],
+      ['GARY', 'Hisses First', 'bruiser', '8 8 8 9 7 8 8 7', 'goose', 1, 33],
+      ['DOUG', 'Also Hisses', 'defender', '7 8 8 8 8 7 9 7', 'goose', 5, 54],
     ],
   },
 ];
@@ -421,6 +421,18 @@ export const SECRET_TEAM_ROWS: TeamRow[] = [
       ['KNOT REAL', 'Is It Alive', 'rimProtector', '8 9 4 8 6 8 5 9', 'decoy', 0, 35],
       ['SQUEAKERS', 'Bath Time', 'playmaker', '6 6 9 7 9 7 8 7', 'rubberduck', 0, 40],
       ['FOSSIL FOOL', 'Pre Extinct', 'bruiser', '9 8 6 9 4 8 6 8', 'dinobird', 4, 83],
+    ],
+  },
+  {
+    id: 'beanharbor', city: 'Bean Harbor', name: 'Lucky Clucks', abbr: 'BEN', tier: 5,
+    colors: ['#12823b', '#ffffff', '#ffffff'], logo: { shape: 'circle', icon: 'peak' }, arenaId: 'royal',
+    blurb: 'Four birds and a man. Nobody has asked about the man.',
+    roster: [
+      ['LARRY MAN', 'Just A Man', 'sharpshooter', '10 8 4 9 10 1 7 7', 'man', 0, 33],
+      ['CHOWDERHEAD', 'Extra Thick', 'bruiser', '8 9 5 9 6 8 4 8', 'dodo', 1, 50],
+      ['BEAN COUNTER', 'No Freebies', 'rimProtector', '9 8 4 8 5 7 6 9', 'shoebill', 3, 41],
+      ['WICKED FAST', '', 'playmaker', '5 4 10 5 9 6 9 8', 'hummingbird', 4, 7],
+      ['TEA TOSSER', 'Overboard', 'defender', '6 7 8 8 7 5 10 7', 'pirateparrot', 2, 73],
     ],
   },
 ];

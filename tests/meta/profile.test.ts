@@ -93,8 +93,25 @@ describe('profile', () => {
     expect(profile.attrs).toMatchObject({ speed: 5, dunking: 5 });
   });
 
+  it('gives a created man the sure pass, and gives birds no traits', () => {
+    const profile = createProfile('ACE', NOW);
+    expect(toAthleteDef(profile)).not.toHaveProperty('traits');
+    profile.appearance.headId = 'man';
+    expect(toAthleteDef(profile)).not.toHaveProperty('traits');
+    profile.unlocks = ['head:man'];
+    expect(toAthleteDef(profile)).toMatchObject({
+      traits: ['surePass'],
+      attrs: { shooting: 8, height: 7, dunking: 2 },
+    });
+  });
+
   it('joins a team with a league teammate', () => {
     const profile = createProfile('ACE', NOW);
+    expect(profile).toMatchObject({
+      appearance: { headId: 'mallard', jerseyNumber: 0 },
+      uniform: { primary: '#5b2a9d', secondary: '#ffc629', trim: '#ffc629' },
+    });
+    profile.uniform = 'team';
     const [team, other] = LEAGUE;
     const controls = [{ kind: 'human', pad: 0 }, { kind: 'cpu' }] as const;
     const setup = makeProfileTeamSetup(profile, team, other.roster[0].id, [...controls]);

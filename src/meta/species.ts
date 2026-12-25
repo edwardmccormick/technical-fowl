@@ -1,4 +1,4 @@
-import { ATTR_KEYS, type AthleteDef, type Attributes, type HeadId } from '../shared/types';
+import { ATTR_KEYS, type AthleteDef, type AthleteTrait, type Attributes, type HeadId } from '../shared/types';
 
 export interface AiStyle {
   /** -1 never passes, 0 is neutral, 1 always looks for the pass. */
@@ -16,6 +16,7 @@ export interface SpeciesInfo {
   /** Added to the base ratings. Base species sum to 0; secret species can sum higher. */
   mods: Partial<Attributes>;
   aiStyle?: AiStyle;
+  traits?: AthleteTrait[];
 }
 
 export const SPECIES: Record<HeadId, SpeciesInfo> = {
@@ -240,6 +241,14 @@ export const SPECIES: Record<HeadId, SpeciesInfo> = {
     mods: { blocking: 3, weight: 2, speed: -2 },
     aiStyle: { passBias: 0.5, aggression: 0 },
   },
+  man: {
+    label: 'MAN',
+    specialty: 'THREES, PASSING, REBOUNDING',
+    blurb: 'The only human in the league. Nobody knows how he got in.',
+    mods: { shooting: 3, height: 2, power: 2, speed: -1, dunking: -3 },
+    aiStyle: { passBias: 0.6, aggression: 0.3 },
+    traits: ['surePass'],
+  },
 };
 
 const RATING_MIN = 0;
@@ -258,6 +267,12 @@ export function applySpecies(attrs: Attributes, headId: string): Attributes {
       Math.min(RATING_MAX, Math.max(RATING_MIN, attrs[key] + (mods[key] ?? 0))),
     ]),
   ) as Attributes;
+}
+
+/** The traits field for an athlete of this species, or an empty object if the species has none. */
+export function speciesTraits(headId: string): Pick<AthleteDef, 'traits'> {
+  const { traits } = speciesOf(headId);
+  return traits ? { traits: [...traits] } : {};
 }
 
 export const NEUTRAL_AI_STYLE: Readonly<Required<AiStyle>> = {

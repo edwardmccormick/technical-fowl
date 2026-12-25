@@ -247,7 +247,8 @@ export const UNLOCKS: readonly Unlock[] = [
   head('shoebill', 'Make 6 blocks in one game', inOneGame('blocks', 6)),
   head('cassowary', 'Make 10 shoves in one game', inOneGame('shoves', 10)),
   head('kingduck', 'Defeat the Royal Quackers', beat('crownroost')),
-  head('kiwi', 'Defeat the Oddbirds at the top of The Pecking Order', beat('lostmigration')),
+  head('kiwi', 'Defeat the Oddbirds', beat('lostmigration')),
+  head('man', 'Defeat the Lucky Clucks at the top of The Pecking Order', beat('beanharbor')),
   arena('rooftop', 'Rooftop', 'Defeat 5 teams', defeated(5)),
   arena('volcano', 'Volcano', 'Defeat 15 teams', defeated(15)),
   arena('lunar', 'Lunar Base', 'Defeat 25 teams', defeated(25)),
@@ -259,6 +260,7 @@ export const UNLOCKS: readonly Unlock[] = [
   unlock('team', 'thegeese', 'The Geese', 'Defeat all 30 league teams', (profile) => beatWholeLeague(profile)),
   unlock('team', 'crownroost', 'Royal Quackers', 'Defeat The Geese', beat('thegeese')),
   unlock('team', 'lostmigration', 'Oddbirds', 'Defeat the Royal Quackers', beat('crownroost')),
+  unlock('team', 'beanharbor', 'Lucky Clucks', 'Defeat the Oddbirds', beat('lostmigration')),
 ];
 
 /** Returns ids of unlocks that the profile does not hold yet. Exhibition games unlock nothing. */

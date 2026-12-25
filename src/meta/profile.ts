@@ -25,7 +25,7 @@ import {
   validatePerks,
   type Ruleset,
 } from './progression';
-import { applySpecies } from './species';
+import { applySpecies, speciesTraits } from './species';
 
 export const SCHEMA_VERSION = 2;
 
@@ -34,6 +34,7 @@ export const PROFILE_CONFIG = {
   nicknameMax: 12,
   defaultName: 'DUCKY',
   defaultHeadId: 'mallard' as HeadId,
+  defaultUniform: { primary: '#5b2a9d', secondary: '#ffc629', trim: '#ffc629' } as Uniform,
   plumages: 6,
   maxJerseyNumber: 99,
   storageKey: 'technicalfowl.save',
@@ -151,8 +152,8 @@ export function createProfile(name: string, now: string): Profile {
     createdAt: now,
     name: cleanName,
     nickname: '',
-    appearance: { headId: PROFILE_CONFIG.defaultHeadId, skinTone: 2, jerseyNumber: 1 },
-    uniform: 'team',
+    appearance: { headId: PROFILE_CONFIG.defaultHeadId, skinTone: 2, jerseyNumber: 0 },
+    uniform: { ...PROFILE_CONFIG.defaultUniform },
     attrs: defaultAttrs(),
     perks: [],
     ruleset: 'arcade',
@@ -213,6 +214,7 @@ export function toAthleteDef(profile: Profile): ProfileAthlete {
     attrs: applySpecies(profile.attrs, headId),
     appearance: { ...profile.appearance, headId },
     archetype: 'custom',
+    ...speciesTraits(headId),
   };
 }
 
@@ -340,7 +342,7 @@ function readProfile(value: unknown): Profile | null {
   profile.appearance = {
     headId: oneOf(appearance.headId, availableHeads(profile), PROFILE_CONFIG.defaultHeadId),
     skinTone: Math.min(PROFILE_CONFIG.plumages - 1, asCount(appearance.skinTone, 2)),
-    jerseyNumber: Math.min(PROFILE_CONFIG.maxJerseyNumber, asCount(appearance.jerseyNumber, 1)),
+    jerseyNumber: Math.min(PROFILE_CONFIG.maxJerseyNumber, asCount(appearance.jerseyNumber)),
   };
   if (validateBuild(attrs, budgetFor(profile)).ok) {
     profile.attrs = Object.fromEntries(ATTR_KEYS.map((key) => [key, attrs[key]])) as Attributes;
