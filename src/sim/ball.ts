@@ -14,6 +14,7 @@ import {
   ext,
   handZ,
   hasPerk,
+  hasTrait,
   hoopIndex,
   isDown,
   isScripted,
@@ -346,6 +347,7 @@ function tryIntercept(state: GameState): boolean {
   const C = SIM.pass;
   if (ps.t < 3) return false;
   const passer = state.players[b.from];
+  if (hasTrait(passer, 'surePass')) return false;
   for (const d of state.players) {
     if (d.team === passer.team || isDown(d) || isScripted(d)) continue;
     if (d.action === 'stagger' || d.action === 'inbounder' || d.noBallTicks > 0) continue;

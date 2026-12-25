@@ -1,6 +1,6 @@
 import { COURT } from '../shared/court';
 import { dunkRangeOf, SIM } from '../sim/index';
-import { ballGravity, playerGravity, standReach } from '../sim/state';
+import { ballGravity, hasTrait, playerGravity, standReach } from '../sim/state';
 import { AI_CONFIG } from './config';
 import {
   clamp,
@@ -84,7 +84,7 @@ function contestShot(c: Ctx, man: Seen): boolean {
   if (!jumper && !dunk && man.action !== 'pumpFake') return false;
   const key = state.tick - Math.round(skill.reactTicks) - man.actionTick;
   if (Math.abs(mind.jumped - key) <= 2) return false;
-  const will = rollFor(c, key) < skill.blockTry * (0.6 + 0.07 * attrs.blocking);
+  const will = rollFor(c, key) < skill.blockTry * (0.75 + 0.04 * attrs.blocking);
 
   if (dunk) {
     const live = state.players[man.idx];
@@ -179,7 +179,7 @@ function guardOffBall(c: Ctx, man: Seen, ball: Seen | null): void {
       spot = toward(c.ownHoop, ball, Math.min(5, ballToRim * 0.5));
       urgent = true;
     } else {
-      const sag = D.sagShare * skill.help * clamp(1.9 - man.attrs.shooting * D.sagPerShooting, 0.2, 1.5);
+      const sag = D.sagShare * skill.help * clamp(D.sagMax + 0.6 - man.attrs.shooting * D.sagPerShooting, 0.1, D.sagMax);
       const help = toward(c.ownHoop, ball, Math.min(8, ballToRim * 0.4));
       spot = { x: spot.x + (help.x - spot.x) * sag, y: spot.y + (help.y - spot.y) * sag };
     }
@@ -226,7 +226,7 @@ export function defendPass(c: Ctx): void {
     mind.roll = c.rng.next();
     mind.passSwiped = false;
   }
-  if (to && l.off < D.passLaneReach && l.at > 0.1 && mind.roll < skill.interceptTry * (0.5 + 0.1 * c.attrs.stealing)) {
+  if (to && !hasTrait(state.players[b.from], 'surePass') && l.off < D.passLaneReach && l.at > 0.1 && mind.roll < skill.interceptTry * (0.5 + 0.1 * c.attrs.stealing)) {
     const u = clamp(l.at, 0, 1);
     moveTo(c, { x: b.pos.x + (to.pos.x - b.pos.x) * u, y: b.pos.y + (to.pos.y - b.pos.y) * u }, 0.4);
     if (dist(p.pos, b.pos) < D.passSwipeDist + 2.5 && b.pos.z < 8 && p.action === 'free' && !mind.passSwiped) {

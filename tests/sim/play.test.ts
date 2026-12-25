@@ -365,6 +365,38 @@ describe('defense', () => {
   });
 });
 
+describe('surePass trait', () => {
+  it('no defender can take a pass out of the air, lobs included', () => {
+    const interceptions = (sure: boolean, lob: boolean) => {
+      let n = 0;
+      let thrown = 0;
+      for (let i = 0; i < 200; i++) {
+        const state = liveScene({ seed: 4000 + i, attrs: [{}, {}, { stealing: 10, height: 10 }] });
+        if (sure) state.players[0].slot.athlete.traits = ['surePass'];
+        if (lob) place(state, 1, 72, 35);
+        place(state, 2, lob ? 63 : 60, lob ? 27 : 35);
+        const run = idle();
+        if (lob) {
+          run[1] = pad({ turbo: true, shoot: true });
+          step(state, run, 4);
+        }
+        run[0].pass = true;
+        run[2].shoot = true;
+        const events: GameEvent[] = [];
+        step(state, run, 40, events);
+        if (events.some((e) => e.type === 'passThrown' && e.lob === lob)) thrown++;
+        if (events.some((e) => e.type === 'steal' && e.player === 2)) n++;
+      }
+      expect(thrown).toBe(200);
+      return n;
+    };
+    expect(interceptions(false, false)).toBeGreaterThan(10);
+    expect(interceptions(false, true)).toBeGreaterThan(0);
+    expect(interceptions(true, false)).toBe(0);
+    expect(interceptions(true, true)).toBe(0);
+  });
+});
+
 describe('passing and rebounds', () => {
   it('passes to the teammate and the catch is short', () => {
     const state = liveScene();

@@ -32,6 +32,7 @@ function newMind(seed: number, idx: number): Mind {
     plan: { kind: 'hold', x: 47, y: 25 },
     nextThink: 0,
     driveStart: 0,
+    softFinish: false,
     driveSide: 1,
     sideTick: -999,
     gotBallTick: 0,

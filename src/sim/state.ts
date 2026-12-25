@@ -1,6 +1,6 @@
 import { hoopPos } from '../shared/court';
 import { rngNext } from '../shared/rng';
-import type { Attributes, PerkId } from '../shared/types';
+import type { AthleteTrait, Attributes, PerkId } from '../shared/types';
 import { SIM } from './config';
 import type { ActionKind, BoxLine, GameEvent, GameState, PlayerState, ShotKind, TeamId } from './types';
 
@@ -157,6 +157,10 @@ export function attrs(p: PlayerState): Attributes {
 
 export function hasPerk(p: PlayerState, perk: PerkId): boolean {
   return p.slot.perks.includes(perk);
+}
+
+export function hasTrait(p: PlayerState, trait: AthleteTrait): boolean {
+  return p.slot.athlete.traits?.includes(trait) ?? false;
 }
 
 export function clamp(v: number, lo: number, hi: number): number {

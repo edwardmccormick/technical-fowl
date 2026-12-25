@@ -1,5 +1,6 @@
 import { COURT, isThreePoint } from '../shared/court';
 import { dunkRangeOf, isCallingForBall, makeProbability, SIM, ticksToBestRelease } from '../sim/index';
+import { hasTrait } from '../sim/state';
 import type { PlayerState, ShotKind } from '../sim/types';
 import { AI_CONFIG } from './config';
 import {
@@ -30,6 +31,7 @@ interface ShotOption {
 }
 
 function passRisk(c: Ctx, from: Point, to: Point): number {
+  if (hasTrait(c.p, 'surePass')) return 0;
   let risk = 0;
   for (const o of c.opps) {
     if (!canGuard(o)) continue;
@@ -103,6 +105,35 @@ function dunkOption(c: Ctx, d: number): number {
     if (l.at > 0.15 && l.off < 4) v -= O.dunkBlockRisk * (0.4 + 0.08 * (o.attrs.blocking - c.attrs.dunking + 5));
   }
   return v;
+}
+
+/** A slight sideways stick keeps the sim from reading a dunk, and stays too small for a hook. */
+const LAYUP_STICK = 0.3;
+
+function layupOption(c: Ctx, d: number): number {
+  const { p, hoop, side } = c;
+  const away = (p.vel.x * (hoop.x - p.pos.x) + p.vel.y * (hoop.y - p.pos.y)) / (d || 1);
+  const range = dunkRangeOf(c.state, p.idx, false);
+  const forced = range > 0 && d <= SIM.dunk.closeDist;
+  if (forced || d > SIM.shot.layupRange || (hoop.x - p.pos.x) * side < 0.5 || away < -6) return 0;
+  const prob = makeProbability(c.state, p, { kind: 'layup', style: 0, dist: d, timing: 1, moving: true });
+  return 2 * prob * (1 - 0.5 * blockRisk(c, p.pos, true));
+}
+
+function layupStick(c: Ctx): { mx: number; my: number } {
+  const dx = c.hoop.x - c.p.pos.x;
+  const dy = c.hoop.y - c.p.pos.y;
+  const n = Math.hypot(dx, dy) || 1;
+  return { mx: (-dy / n) * LAYUP_STICK, my: (dx / n) * LAYUP_STICK };
+}
+
+function finish(c: Ctx, d: number): void {
+  if (layupOption(c, d) > (c.mind.softFinish ? 0 : dunkOption(c, d))) {
+    startRelease(c, { mx: 0, my: 0 });
+    Object.assign(c.out, layupStick(c));
+    return;
+  }
+  startRelease(c, { mx: c.hoop.x - c.p.pos.x, my: c.hoop.y - c.p.pos.y });
 }
 
 function preferredSpot(c: Ctx): Point {
@@ -235,6 +266,12 @@ function startRelease(c: Ctx, plan: { mx: number; my: number }): void {
   press(c, 'shoot');
 }
 
+function startHook(c: Ctx, d: number): void {
+  if (shotValue(c, c.p, 'hook', 0) < O.hookMinValue) return;
+  const s = c.p.pos.y > c.hoop.y ? -1 : 1;
+  startRelease(c, { mx: (-(c.hoop.y - c.p.pos.y) / (d || 1)) * s * c.side, my: ((c.hoop.x - c.p.pos.x) / (d || 1)) * s * c.side });
+}
+
 function trackMate(c: Ctx): void {
   const { mind, m, state } = c;
   if (!m.oopReady) {
@@ -283,7 +320,12 @@ export function withBall(c: Ctx): void {
   if (state.tick >= mind.nextThink || left < O.panicSeconds) {
     const before = mind.plan.kind;
     mind.plan = choosePlan(c, d);
-    if (mind.plan.kind === 'drive' && before !== 'drive') mind.driveStart = state.tick;
+    if (mind.plan.kind === 'drive' && before !== 'drive') {
+      mind.driveStart = state.tick;
+      const a = c.attrs;
+      const soft = O.softBase + O.softPerDunking * (5 - a.dunking) + O.softPerShooting * (a.shooting - 5);
+      mind.softFinish = c.rng.chance(clamp(soft, O.softMin, 0.85));
+    }
     mind.nextThink = state.tick + Math.round(skill.thinkTicks * c.rng.range(0.7, 1.3));
   }
 
@@ -314,11 +356,10 @@ export function withBall(c: Ctx): void {
       const comfort = range * SIM.dunk.comfortFraction;
       const crowded = c.opps.some((o) => canGuard(o) && dist(o, p.pos) < 4.5 && lane(p.pos, c.hoop, o).at > 0.05);
       const inFront = (c.hoop.x - p.pos.x) * c.side > -0.4;
-      if (inFront && range > 0 && (d < comfort || (crowded && d < range - 0.5) || d < SIM.dunk.closeDist)) {
-        startRelease(c, { mx: c.hoop.x - p.pos.x, my: c.hoop.y - p.pos.y });
-      } else if (range <= 0 && d < 6) {
-        startRelease(c, { mx: c.hoop.x - p.pos.x, my: c.hoop.y - p.pos.y });
-      }
+      if (range <= 0 || mind.softFinish) {
+        if (inFront && d < SIM.shot.layupRange - 0.3) finish(c, d);
+        else if (d < SIM.shot.hookRange - 1 && c.opps.some((o) => canGuard(o) && dist(o, p.pos) < O.hookDefenderDist && lane(p.pos, c.hoop, o).at > 0.05)) startHook(c, d);
+      } else if (inFront && (d < comfort || (crowded && d < range - 0.5) || d < SIM.dunk.closeDist)) finish(c, d);
     }
   }
 }
@@ -411,8 +452,14 @@ export function supportBall(c: Ctx): void {
     mind.spot = pickSpot(c);
     mind.spotUntil = state.tick + rng.int(...B.spotTicks) * (crowding ? 0.5 : 1);
   }
-  const left = moveTo(c, mind.spot, 1.2);
-  useTurbo(c, left > 22, 0.6, 0.35);
+  const transition = !frontCourt || dist(m.pos, c.hoop) > B.transitionDist;
+  const lead = (p.pos.x - m.pos.x) * c.side;
+  const target =
+    transition && lead < B.transitionLead + 6
+      ? { x: m.pos.x + c.side * B.transitionLead, y: m.pos.y > COURT.midY ? B.transitionLaneY : COURT.width - B.transitionLaneY }
+      : mind.spot;
+  const left = moveTo(c, inCourt(target, 4), 1.2);
+  useTurbo(c, left > (transition ? 9 : 22), 0.5, 0.3);
 }
 
 export function inbound(c: Ctx): void {

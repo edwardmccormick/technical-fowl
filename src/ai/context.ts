@@ -35,6 +35,7 @@ export interface Mind {
   plan: Plan;
   nextThink: number;
   driveStart: number;
+  softFinish: boolean;
   driveSide: 1 | -1;
   sideTick: number;
   gotBallTick: number;
