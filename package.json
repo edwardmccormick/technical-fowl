@@ -1,0 +1,23 @@
+{
+  "name": "dunkings",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "DunKings: an original 2-on-2 arcade basketball game with a fictional league.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "shot": "tsx tools/shot.ts"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "^0.1.65",
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.5",
+    "vitest": "^2.1.8"
+  }
+}
