@@ -32,6 +32,32 @@ export interface Appearance {
   jerseyNumber: number;
 }
 
+export const HUMAN_HEAD_IDS = [
+  'fade', 'buzz', 'afro', 'locs', 'mohawk', 'bald', 'flattop', 'cornrows',
+  'ponytail', 'curly', 'headband', 'goggles', 'beard', 'mullet', 'bun', 'topknot',
+] as const;
+export const SECRET_HEAD_IDS = [
+  'king', 'robot', 'alien', 'pumpkin', 'shark', 'luchador', 'skull', 'astronaut',
+  'hotdog', 'eyeball', 'wizard', 'dino', 'cat', 'yeti', 'tv', 'statue',
+] as const;
+export type HeadId = (typeof HUMAN_HEAD_IDS)[number] | (typeof SECRET_HEAD_IDS)[number];
+
+export const LOGO_ICONS = [
+  'crown', 'flame', 'bolt', 'comet', 'wave', 'peak', 'gear', 'skull', 'rocket', 'anchor',
+  'cactus', 'wolf', 'hawk', 'viper', 'bear', 'shark', 'bee', 'robot', 'ghost', 'sun',
+  'moon', 'star', 'tornado', 'hammer', 'dragon', 'dice', 'axe', 'tree', 'yeti', 'gator',
+  'ram', 'owl', 'kraken', 'pepper',
+] as const;
+export type LogoIcon = (typeof LOGO_ICONS)[number];
+
+export interface LogoSpec {
+  shape: 'shield' | 'circle' | 'diamond' | 'star' | 'hex' | 'banner';
+  icon: LogoIcon;
+}
+
+export const ARENA_IDS = ['royal', 'rooftop', 'lunar', 'volcano'] as const;
+export type ArenaId = (typeof ARENA_IDS)[number];
+
 export interface Uniform {
   /** CSS hex colors, e.g. "#d8232a". */
   primary: string;
