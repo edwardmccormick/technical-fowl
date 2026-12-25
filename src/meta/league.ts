@@ -9,11 +9,14 @@ import {
   type TeamSetup,
   type Uniform,
 } from '../shared/types';
-import { SECRET_TEAM_ROWS, TEAM_ROWS, type AthleteRow, type TeamRow, type TeamTier } from './leagueData';
+import { BOSS_TEAM_ROWS, SECRET_TEAM_ROWS, TEAM_ROWS, type AthleteRow, type TeamRow, type TeamTier } from './leagueData';
 
 export type { TeamTier } from './leagueData';
 
-export const LEAGUE_NAME = 'the DunKings Circuit';
+export const GAME_TITLE = 'TECHNICAL FOWL';
+export const LADDER_NAME = 'THE PECKING ORDER';
+export const CREATE_PLAYER_NAME = 'BUILD-A-BIRD';
+export const ON_FIRE_LABEL = 'ON FRYER';
 
 export const LEAGUE_CONFIG = {
   /** Allowed attribute totals per athlete, by team tier. */
@@ -24,10 +27,13 @@ export const LEAGUE_CONFIG = {
     4: [48, 58],
     5: [52, 62],
   } as Record<TeamTier, [number, number]>,
-  secretTotals: [58, 64] as [number, number],
+  secretTotals: [56, 64] as [number, number],
+  bossTotals: [60, 64] as [number, number],
   /** A pair scores its better rating in each attribute, plus this share of its worse rating. */
   pairOverlapWeight: 0.6,
 };
+
+export type TeamKind = 'league' | 'boss' | 'secret';
 
 export interface Team {
   id: string;
@@ -40,8 +46,9 @@ export interface Team {
   arenaId: ArenaId;
   tier: TeamTier;
   blurb: string;
+  /** Five birds, except the boss team, which has two. */
   roster: AthleteDef[];
-  secret: boolean;
+  kind: TeamKind;
 }
 
 export interface TeamSetupOptions {
@@ -63,7 +70,7 @@ function buildAthlete(teamId: string, row: AthleteRow): AthleteDef {
   };
 }
 
-function buildTeam(row: TeamRow, secret: boolean): Team {
+function buildTeam(row: TeamRow, kind: TeamKind): Team {
   const [primary, secondary, trim] = row.colors;
   return {
     id: row.id,
@@ -77,14 +84,16 @@ function buildTeam(row: TeamRow, secret: boolean): Team {
     tier: row.tier,
     blurb: row.blurb,
     roster: row.roster.map((athlete) => buildAthlete(row.id, athlete)),
-    secret,
+    kind,
   };
 }
 
-export const LEAGUE: readonly Team[] = TEAM_ROWS.map((row) => buildTeam(row, false));
-export const SECRET_TEAMS: readonly Team[] = SECRET_TEAM_ROWS.map((row) => buildTeam(row, true));
+export const LEAGUE: readonly Team[] = TEAM_ROWS.map((row) => buildTeam(row, 'league'));
+/** The final boss of The Pecking Order. */
+export const BOSS_TEAM: Team = buildTeam(BOSS_TEAM_ROWS[0], 'boss');
+export const SECRET_TEAMS: readonly Team[] = SECRET_TEAM_ROWS.map((row) => buildTeam(row, 'secret'));
 
-const teamsById = new Map([...LEAGUE, ...SECRET_TEAMS].map((team) => [team.id, team]));
+const teamsById = new Map([...LEAGUE, BOSS_TEAM, ...SECRET_TEAMS].map((team) => [team.id, team]));
 const athletesById = new Map(
   [...teamsById.values()].flatMap((team) => team.roster.map((athlete) => [athlete.id, athlete])),
 );
@@ -133,10 +142,11 @@ export function teamRating(team: Team): number {
 
 const ladder: readonly Team[] = [
   ...[...LEAGUE].sort((a, b) => a.tier - b.tier || teamRating(a) - teamRating(b)),
+  BOSS_TEAM,
   ...SECRET_TEAMS,
 ];
 
-/** Career order: weakest to strongest league team, then the secret teams. */
+/** Career order: weakest to strongest league team, the boss team, then the secret teams. */
 export function ladderOrder(): readonly Team[] {
   return ladder;
 }

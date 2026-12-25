@@ -1,9 +1,9 @@
 {
-  "name": "dunkings",
+  "name": "technical-fowl",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "DunKings: an original 2-on-2 arcade basketball game with a fictional league.",
+  "description": "Technical Fowl: 2-on-2 arcade basketball played by anthropomorphic birds.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

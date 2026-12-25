@@ -21,7 +21,7 @@ import {
 import { emptyBoxLine } from '../../src/sim/types';
 
 const NOW = '2026-01-02T03:04:05.000Z';
-const KEY = 'dunkings.save';
+const KEY = 'technicalfowl.save';
 
 const saveWith = (name: string) => upsertProfile(createSaveFile(), createProfile(name, NOW));
 const nameIn = (save: SaveFile) => save.profiles[0]?.name;
@@ -74,16 +74,23 @@ class FailingStore extends MemoryStore {
 describe('profile', () => {
   it('cleans names', () => {
     expect(sanitizeName(' big-mike 2000!')).toBe('BIGMIKE');
-    expect(sanitizeName('***')).toBe('ROOKIE');
+    expect(sanitizeName('***')).toBe('DUCKY');
     expect(createProfile('abcdefghijk', NOW).name).toBe('ABCDEFGH');
   });
 
   it('becomes an athlete and hides a locked head', () => {
     const profile = createProfile('ACE', NOW);
-    profile.appearance.headId = 'king';
-    expect(toAthleteDef(profile)).toMatchObject({ name: 'ACE', archetype: 'custom', appearance: { headId: 'fade' } });
-    profile.unlocks = ['head:king'];
-    expect(toAthleteDef(profile).appearance.headId).toBe('king');
+    profile.appearance.headId = 'kingduck';
+    expect(toAthleteDef(profile)).toMatchObject({ name: 'ACE', archetype: 'custom', appearance: { headId: 'mallard' } });
+    profile.unlocks = ['head:kingduck'];
+    expect(toAthleteDef(profile).appearance.headId).toBe('kingduck');
+  });
+
+  it('adds species modifiers in play and keeps the base allocation', () => {
+    const profile = createProfile('ACE', NOW);
+    profile.appearance.headId = 'ostrich';
+    expect(toAthleteDef(profile).attrs).toMatchObject({ speed: 7, dunking: 3, shooting: 5 });
+    expect(profile.attrs).toMatchObject({ speed: 5, dunking: 5 });
   });
 
   it('joins a team with a league teammate', () => {
@@ -140,6 +147,20 @@ describe('migrate', () => {
     expect(profile.attrs.speed).toBe(5);
     expect(profile.perks).toEqual([]);
     expect(profile.earnedPoints).toBe(40);
+  });
+
+  it('drops teams, unlocks and heads that no longer exist', () => {
+    const save = saveWith('ACE');
+    const entry = { date: NOW, teamScore: 50, oppScore: 40 };
+    Object.assign(save.profiles[0], {
+      defeated: { solara: entry, [LEAGUE[0].id]: entry },
+      unlocks: ['head:hotdog', 'head:chick'],
+      appearance: { headId: 'hotdog', skinTone: 1, jerseyNumber: 5 },
+    });
+    const profile = migrate(save).profiles[0];
+    expect(Object.keys(profile.defeated)).toEqual([LEAGUE[0].id]);
+    expect(profile.unlocks).toEqual(['head:chick']);
+    expect(profile.appearance.headId).toBe('mallard');
   });
 
   it('rejects values that are not saves and saves from newer versions', () => {

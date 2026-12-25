@@ -179,9 +179,9 @@ describe('unlocks', () => {
     const feat = { won: false, box: { dunks: 10 } };
     expect(applyGameResult(fresh, game({ ...feat, mode: 'exhibition' })).newUnlocks).toEqual([]);
     const first = applyGameResult(fresh, game(feat));
-    expect(first.newUnlocks).toEqual(['head:dino']);
-    expect(availableHeads(first.profile)).toContain('dino');
-    expect(applyGameResult(first.profile, game(feat)).newUnlocks).not.toContain('head:dino');
+    expect(first.newUnlocks).toEqual(['head:dinobird']);
+    expect(availableHeads(first.profile)).toContain('dinobird');
+    expect(applyGameResult(first.profile, game(feat)).newUnlocks).not.toContain('head:dinobird');
     expect(applyGameResult(fresh, game({ won: false, box: { dunks: 9 } })).newUnlocks).toEqual([]);
   });
 
@@ -189,7 +189,7 @@ describe('unlocks', () => {
     const fresh = createProfile('ACE', NOW);
     expect(availableArenas(fresh)).toEqual(['royal']);
     expect(availableArenas(defeatTeams(fresh, 5))).toEqual(['royal', 'rooftop']);
-    expect(defeatTeams(fresh, 5).unlocks).toContain('head:skull');
+    expect(defeatTeams(fresh, 5).unlocks).toContain('head:bonebird');
     expect(availableModifiers(defeatTeams(fresh, 12))).toEqual(['bigHeads', 'tinyPlayers', 'moonGravity']);
     const scorer = applyGameResult(fresh, game({ box: { points: 500 } }));
     expect(scorer.newUnlocks).toContain('modifier:unlimitedTurbo');
@@ -249,8 +249,9 @@ describe('career ladder', () => {
       expect(next).toMatchObject({ team, position });
       expect(next.strength).toBeGreaterThan(strength);
       strength = next.strength;
-      expect(isLeagueChampion(profile)).toBe(position >= 30);
-      expect(careerStage(profile)).toBe(position < 30 ? 'league' : 'secret');
+      expect(isLeagueChampion(profile)).toBe(position > 30);
+      expect(careerStage(profile)).toBe(position < 30 ? 'league' : position === 30 ? 'boss' : 'secret');
+      expect(availableHeads(profile)).not.toContain('kiwi');
       expect(availableTeams(profile).some((entry) => entry.id === team.id)).toBe(true);
       profile = defeatTeams(profile, 1);
     }
@@ -258,7 +259,7 @@ describe('career ladder', () => {
     expect(nextOpponent(profile)).toBeNull();
     expect(careerStage(profile)).toBe('complete');
     expect(profile.unlocks).toEqual(
-      expect.arrayContaining(['head:king', 'team:oddities', 'modifier:alwaysOnFire']),
+      expect.arrayContaining(['head:kiwi', 'head:kingduck', 'team:lostmigration', 'modifier:alwaysOnFire']),
     );
   });
 

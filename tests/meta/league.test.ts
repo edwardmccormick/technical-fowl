@@ -9,6 +9,7 @@ import {
   type AttrKey,
 } from '../../src/shared/types';
 import {
+  BOSS_TEAM,
   LEAGUE,
   LEAGUE_CONFIG,
   SECRET_TEAMS,
@@ -21,7 +22,8 @@ import {
   teamRating,
 } from '../../src/meta';
 
-const ALL = [...LEAGUE, ...SECRET_TEAMS];
+const FULL_TEAMS = [...LEAGUE, ...SECRET_TEAMS];
+const ALL = [...FULL_TEAMS, BOSS_TEAM];
 const ATHLETES = ALL.flatMap((team) => team.roster);
 const SIGNATURES: Record<Exclude<Archetype, 'custom'>, AttrKey[]> = {
   playmaker: ['speed', 'stealing'],
@@ -74,10 +76,13 @@ describe('league', () => {
       expect(color).toMatch(/^#[0-9a-f]{6}$/);
     }
     expect(contrast(team.uniform.primary, team.uniform.secondary)).toBeGreaterThan(2.5);
-    expect(team.roster).toHaveLength(5);
-    expect(new Set(team.roster.map((athlete) => athlete.archetype)).size).toBe(5);
+    const size = team.kind === 'boss' ? 2 : 5;
+    expect(team.roster).toHaveLength(size);
+    expect(new Set(team.roster.map((athlete) => athlete.archetype)).size).toBe(size);
     expect(unique(team.roster.map((athlete) => athlete.appearance.jerseyNumber))).toBe(true);
-    expect(unique(team.roster.map((athlete) => athlete.appearance.headId))).toBe(true);
+    if (team.kind !== 'boss') {
+      expect(unique(team.roster.map((athlete) => athlete.appearance.headId))).toBe(true);
+    }
   });
 
   it('has unique, legal athletes', () => {
@@ -106,7 +111,7 @@ describe('league', () => {
   });
 
   it('gives each star a signature strength and a real weakness', () => {
-    for (const { roster } of ALL) {
+    for (const { roster } of FULL_TEAMS) {
       const ratings = Object.values(roster[0].attrs);
       expect(Math.max(...ratings)).toBeGreaterThanOrEqual(9);
       expect(Math.min(...ratings)).toBeLessThanOrEqual(3);
@@ -115,7 +120,11 @@ describe('league', () => {
 
   it('keeps totals in the tier range', () => {
     for (const team of ALL) {
-      const [lo, hi] = team.secret ? LEAGUE_CONFIG.secretTotals : LEAGUE_CONFIG.tierTotals[team.tier];
+      const [lo, hi] = {
+        league: LEAGUE_CONFIG.tierTotals[team.tier],
+        boss: LEAGUE_CONFIG.bossTotals,
+        secret: LEAGUE_CONFIG.secretTotals,
+      }[team.kind];
       for (const athlete of team.roster) {
         expect(attrTotal(athlete.attrs), athlete.id).toBeGreaterThanOrEqual(lo);
         expect(attrTotal(athlete.attrs), athlete.id).toBeLessThanOrEqual(hi);
@@ -123,18 +132,18 @@ describe('league', () => {
     }
   });
 
-  it('reserves secret heads for secret teams and uses every archetype', () => {
+  it('reserves secret species for secret teams and uses every archetype', () => {
     for (const team of ALL) {
-      const heads: readonly string[] = team.secret ? SECRET_HEAD_IDS : HUMAN_HEAD_IDS;
+      const heads: readonly string[] = team.kind === 'secret' ? SECRET_HEAD_IDS : HUMAN_HEAD_IDS;
       for (const athlete of team.roster) expect(heads).toContain(athlete.appearance.headId);
     }
     expect(new Set(ATHLETES.map((athlete) => athlete.archetype)).size).toBe(7);
   });
 
-  it('orders the ladder from weakest to strongest, then the secret teams', () => {
+  it('orders the ladder from weakest to strongest, then The Geese, then the secret teams', () => {
     const order = ladderOrder();
-    expect(order).toHaveLength(32);
-    expect(order.slice(30)).toEqual(SECRET_TEAMS);
+    expect(order).toHaveLength(33);
+    expect(order.slice(30)).toEqual([BOSS_TEAM, ...SECRET_TEAMS]);
     for (let i = 1; i < 30; i++) {
       const [before, after] = [order[i - 1], order[i]];
       expect(before.tier).toBeLessThanOrEqual(after.tier);
@@ -143,7 +152,7 @@ describe('league', () => {
   });
 
   it('finds teams and athletes', () => {
-    expect(getTeam('solara')?.name).toBe('Eclipse');
+    expect(getTeam('thegeese')).toBe(BOSS_TEAM);
     expect(getTeam('nowhere')).toBeUndefined();
     expect(getAthlete(LEAGUE[0].roster[2].id)).toBe(LEAGUE[0].roster[2]);
   });

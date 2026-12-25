@@ -13,10 +13,11 @@ import {
   type TeamSetup,
   type Uniform,
 } from '../shared/types';
-import { getAthlete, type Team } from './league';
+import { getAthlete, getTeam, type Team } from './league';
 import {
   MAX_EARNED_POINTS,
   PROGRESSION_CONFIG,
+  UNLOCKS,
   availableHeads,
   budgetFor,
   checkUnlocks,
@@ -24,17 +25,18 @@ import {
   validatePerks,
   type Ruleset,
 } from './progression';
+import { applySpecies } from './species';
 
 export const SCHEMA_VERSION = 2;
 
 export const PROFILE_CONFIG = {
   nameMax: 8,
   nicknameMax: 12,
-  defaultName: 'ROOKIE',
-  defaultHeadId: 'fade' as HeadId,
-  skinTones: 6,
+  defaultName: 'DUCKY',
+  defaultHeadId: 'mallard' as HeadId,
+  plumages: 6,
   maxJerseyNumber: 99,
-  storageKey: 'dunkings.save',
+  storageKey: 'technicalfowl.save',
 };
 
 export interface WinLoss {
@@ -59,6 +61,7 @@ export interface Profile {
   appearance: Appearance;
   /** 'team' wears the colors of the team that the player joins. */
   uniform: Uniform | 'team';
+  /** Base allocation from the point budget, without the species modifiers. */
   attrs: Attributes;
   perks: PerkId[];
   ruleset: Ruleset;
@@ -198,6 +201,7 @@ export function removeProfile(save: SaveFile, profileId: string): SaveFile {
 
 export type ProfileAthlete = AthleteDef & { archetype: 'custom' };
 
+/** The match athlete: its ratings are the base allocation plus the species modifiers. */
 export function toAthleteDef(profile: Profile): ProfileAthlete {
   const headId = availableHeads(profile).includes(profile.appearance.headId as HeadId)
     ? profile.appearance.headId
@@ -206,7 +210,7 @@ export function toAthleteDef(profile: Profile): ProfileAthlete {
     id: profile.id,
     name: profile.name,
     ...(profile.nickname ? { nickname: profile.nickname } : {}),
-    attrs: { ...profile.attrs },
+    attrs: applySpecies(profile.attrs, headId),
     appearance: { ...profile.appearance, headId },
     archetype: 'custom',
   };
@@ -323,14 +327,19 @@ function readProfile(value: unknown): Profile | null {
         oppScore: asCount(raw.oppScore),
       };
     }),
-    unlocks: Array.isArray(value.unlocks)
-      ? [...new Set(value.unlocks.filter((id): id is string => typeof id === 'string'))]
-      : [],
+    unlocks: [],
   };
+  // Saves from before a roster change can name teams and unlocks that no longer exist.
+  for (const teamId of Object.keys(profile.defeated)) {
+    if (!getTeam(teamId)) delete profile.defeated[teamId];
+  }
+  const savedUnlocks = Array.isArray(value.unlocks) ? value.unlocks : [];
+  const knownUnlocks = new Set(UNLOCKS.map((entry) => entry.id));
+  profile.unlocks = [...new Set(savedUnlocks)].filter((id) => knownUnlocks.has(id));
   profile.unlocks.push(...checkUnlocks(profile));
   profile.appearance = {
     headId: oneOf(appearance.headId, availableHeads(profile), PROFILE_CONFIG.defaultHeadId),
-    skinTone: Math.min(PROFILE_CONFIG.skinTones - 1, asCount(appearance.skinTone, 2)),
+    skinTone: Math.min(PROFILE_CONFIG.plumages - 1, asCount(appearance.skinTone, 2)),
     jerseyNumber: Math.min(PROFILE_CONFIG.maxJerseyNumber, asCount(appearance.jerseyNumber, 1)),
   };
   if (validateBuild(attrs, budgetFor(profile)).ok) {
@@ -533,7 +542,7 @@ export function createSaveStorage(
   };
 }
 
-const EXPORT_FORMAT = 'dunkings-profile';
+const EXPORT_FORMAT = 'technicalfowl-bird';
 
 export function exportProfile(profile: Profile): string {
   const payload = JSON.stringify(profile);
@@ -550,13 +559,13 @@ export type ImportResult = { ok: true; profile: Profile } | { ok: false; error: 
 export function importProfile(json: string): ImportResult {
   try {
     const file = asObject(JSON.parse(json));
-    if (file.format !== EXPORT_FORMAT) return { ok: false, error: 'This is not a DunKings profile' };
+    if (file.format !== EXPORT_FORMAT) return { ok: false, error: 'This is not a Technical Fowl bird' };
     const profile = unseal(json);
-    if (profile === undefined) return { ok: false, error: 'The profile data is damaged' };
+    if (profile === undefined) return { ok: false, error: 'The bird data is damaged' };
     const save = migrate({ schemaVersion: file.schemaVersion, profiles: [profile] });
     return save.profiles[0]
       ? { ok: true, profile: save.profiles[0] }
-      : { ok: false, error: 'The profile data is incomplete' };
+      : { ok: false, error: 'The bird data is incomplete' };
   } catch (error) {
     return { ok: false, error: errorText(error) };
   }

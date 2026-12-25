@@ -1,6 +1,6 @@
-# DunKings design contract
+# Technical Fowl design contract
 
-DunKings is an original 2-on-2 arcade basketball game: fictional league, original art, original
+Technical Fowl is an original 2-on-2 arcade basketball game played by anthropomorphic birds: fictional league, original art, original
 text. This file is the contract between modules. Code in `src/shared/` and `src/sim/types.ts` is the
 typed form of it.
 

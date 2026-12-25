@@ -10,8 +10,9 @@ import {
   type Modifiers,
   type PerkId,
 } from '../shared/types';
-import { LEAGUE, SECRET_TEAMS, attrTotal, getTeam, ladderOrder, type Team } from './league';
+import { BOSS_TEAM, LEAGUE, SECRET_TEAMS, attrTotal, getTeam, ladderOrder, type Team } from './league';
 import type { Profile } from './profile';
+import { SPECIES } from './species';
 
 export type Ruleset = 'arcade' | 'console';
 
@@ -106,7 +107,7 @@ export const PERKS: readonly PerkInfo[] = [
   {
     id: 'bigHead',
     label: 'BIG HEAD',
-    description: 'Your athlete plays with an oversized head.',
+    description: 'Your bird plays with an oversized head.',
     rule: { kind: 'start' },
     hint: 'Available from the start',
   },
@@ -126,14 +127,14 @@ export const PERKS: readonly PerkInfo[] = [
   },
   {
     id: 'bigTeammateHead',
-    label: 'BIG BUDDY',
-    description: 'Your teammate plays with an oversized head.',
+    label: 'BIG BIRDBRAIN',
+    description: 'Your wingman plays with an oversized head.',
     rule: { kind: 'wins', count: 3 },
     hint: 'Win 3 career games',
   },
   {
     id: 'hideAttributes',
-    label: 'MYSTERY BUILD',
+    label: 'MYSTERY BIRD',
     description: 'Opponents cannot see your ratings.',
     rule: { kind: 'teamsDefeated', count: 5 },
     hint: 'Defeat 5 teams',
@@ -147,8 +148,8 @@ export const PERKS: readonly PerkInfo[] = [
   },
   {
     id: 'smartTeammate',
-    label: 'BRAINY BUDDY',
-    description: 'Your CPU teammate makes better decisions.',
+    label: 'WISE WINGMAN',
+    description: 'Your CPU wingman makes better decisions.',
     rule: { kind: 'budget', count: 70 },
     hint: 'Raise your attribute budget to 70',
   },
@@ -203,6 +204,8 @@ export interface Unlock {
 type UnlockTest = Unlock['test'];
 
 const wins = (count: number): UnlockTest => (profile) => profile.record.wins >= count;
+const losses = (count: number): UnlockTest => (profile) => profile.record.losses >= count;
+const careerPoints = (count: number): UnlockTest => (profile) => profile.totals.points >= count;
 const gamesPlayed = (count: number): UnlockTest => (profile) =>
   profile.record.wins + profile.record.losses >= count;
 const defeated = (count: number): UnlockTest => (profile) => teamsDefeated(profile) >= count;
@@ -221,40 +224,41 @@ function unlock(
   return { id: `${kind}:${target}`, kind, target, label, hint, test };
 }
 
-const head = (target: HeadId, label: string, hint: string, test: UnlockTest) =>
-  unlock('head', target, label, hint, test);
+const head = (target: HeadId, hint: string, test: UnlockTest) =>
+  unlock('head', target, SPECIES[target].label, hint, test);
 const arena = (target: ArenaId, label: string, hint: string, test: UnlockTest) =>
   unlock('arena', target, label, hint, test);
 const modifier = (target: keyof Modifiers, label: string, hint: string, test: UnlockTest) =>
   unlock('modifier', target, label, hint, test);
 
 export const UNLOCKS: readonly Unlock[] = [
-  head('cat', 'Alley Cat', 'Win 1 career game', wins(1)),
-  head('hotdog', 'Hot Dog', 'Play 3 career games', gamesPlayed(3)),
-  head('pumpkin', 'Pumpkin', 'Defeat 3 teams', defeated(3)),
-  head('robot', 'Robot', 'Defeat 10 teams', defeated(10)),
-  head('alien', 'Alien', 'Defeat 20 teams', defeated(20)),
-  head('skull', 'Skull', 'Win 5 career games in a row', winStreak(5)),
-  head('astronaut', 'Astronaut', 'Win 10 career games in a row', winStreak(10)),
-  head('dino', 'Dino', 'Make 10 dunks in one game', inOneGame('dunks', 10)),
-  head('eyeball', 'Eyeball', 'Make 5 three-pointers in one game', inOneGame('tpm', 5)),
-  head('tv', 'Prime Time TV', 'Score 30 points in one game', inOneGame('points', 30)),
-  head('wizard', 'Wizard', 'Make 10 assists in one game', inOneGame('assists', 10)),
-  head('statue', 'Statue', 'Make 6 blocks in one game', inOneGame('blocks', 6)),
-  head('luchador', 'Luchador', 'Make 10 shoves in one game', inOneGame('shoves', 10)),
-  head('shark', 'Shark', 'Defeat the Reefside Frenzy', beat('reefside')),
-  head('yeti', 'Yeti', 'Defeat the Frostholm Abominables', beat('frostholm')),
-  head('king', 'King', 'Defeat the Royal Court', beat('royalcourt')),
+  head('turkey', 'Win 1 career game', wins(1)),
+  head('chick', 'Play 3 career games', gamesPlayed(3)),
+  head('dodo', 'Lose 3 career games', losses(3)),
+  head('rubberduck', 'Defeat 3 teams', defeated(3)),
+  head('robobird', 'Defeat 10 teams', defeated(10)),
+  head('decoy', 'Defeat 20 teams', defeated(20)),
+  head('bonebird', 'Win 5 career games in a row', winStreak(5)),
+  head('phoenix', 'Win 10 career games in a row', winStreak(10)),
+  head('dinobird', 'Make 10 dunks in one game', inOneGame('dunks', 10)),
+  head('hummingbird', 'Make 10 assists in one game', inOneGame('assists', 10)),
+  head('vulture', 'Get 12 rebounds in one game', inOneGame('rebounds', 12)),
+  head('pirateparrot', 'Make 8 steals in one game', inOneGame('steals', 8)),
+  head('shoebill', 'Make 6 blocks in one game', inOneGame('blocks', 6)),
+  head('cassowary', 'Make 10 shoves in one game', inOneGame('shoves', 10)),
+  head('kingduck', 'Defeat the Royal Quackers', beat('crownroost')),
+  head('kiwi', 'Defeat the Oddbirds at the top of The Pecking Order', beat('lostmigration')),
   arena('rooftop', 'Rooftop', 'Defeat 5 teams', defeated(5)),
   arena('volcano', 'Volcano', 'Defeat 15 teams', defeated(15)),
   arena('lunar', 'Lunar Base', 'Defeat 25 teams', defeated(25)),
   modifier('bigHeads', 'Big Heads', 'Win 2 career games', wins(2)),
-  modifier('tinyPlayers', 'Tiny Players', 'Defeat 8 teams', defeated(8)),
+  modifier('tinyPlayers', 'Tiny Birds', 'Defeat 8 teams', defeated(8)),
   modifier('moonGravity', 'Moon Gravity', 'Defeat 12 teams', defeated(12)),
-  modifier('unlimitedTurbo', 'Unlimited Turbo', 'Score 500 career points', (profile) => profile.totals.points >= 500),
-  modifier('alwaysOnFire', 'Always On Fire', 'Win the league', (profile) => isLeagueChampion(profile)),
-  unlock('team', 'royalcourt', 'Royal Court', 'Win the league', (profile) => isLeagueChampion(profile)),
-  unlock('team', 'oddities', 'Oddities', 'Defeat the Royal Court', beat('royalcourt')),
+  modifier('unlimitedTurbo', 'Unlimited Turbo', 'Score 500 career points', careerPoints(500)),
+  modifier('alwaysOnFire', 'Always On Fryer', 'Defeat The Geese', beat('thegeese')),
+  unlock('team', 'thegeese', 'The Geese', 'Defeat all 30 league teams', (profile) => beatWholeLeague(profile)),
+  unlock('team', 'crownroost', 'Royal Quackers', 'Defeat The Geese', beat('thegeese')),
+  unlock('team', 'lostmigration', 'Oddbirds', 'Defeat the Royal Quackers', beat('crownroost')),
 ];
 
 /** Returns ids of unlocks that the profile does not hold yet. Exhibition games unlock nothing. */
@@ -288,7 +292,7 @@ export function availableModifiers(profile: Profile): (keyof Modifiers)[] {
 }
 
 export function availableTeams(profile: Profile): Team[] {
-  return [...LEAGUE, ...SECRET_TEAMS.filter((team) => isUnlocked(profile, 'team', team.id))];
+  return [...LEAGUE, ...[BOSS_TEAM, ...SECRET_TEAMS].filter((team) => isUnlocked(profile, 'team', team.id))];
 }
 
 export interface OpponentDifficulty {
@@ -344,15 +348,19 @@ export function opponentChecklist(profile: Profile): ChecklistEntry[] {
   });
 }
 
-export function isLeagueChampion(profile: Profile): boolean {
+export function beatWholeLeague(profile: Profile): boolean {
   return LEAGUE.every((team) => Object.hasOwn(profile.defeated, team.id));
 }
 
-export type CareerStage = 'league' | 'secret' | 'complete';
+/** True after the player defeats The Geese, the final boss of The Pecking Order. */
+export function isLeagueChampion(profile: Profile): boolean {
+  return Object.hasOwn(profile.defeated, BOSS_TEAM.id);
+}
+
+export type CareerStage = 'league' | 'boss' | 'secret' | 'complete';
 
 export function careerStage(profile: Profile): CareerStage {
-  if (!isLeagueChampion(profile)) return 'league';
-  return nextOpponent(profile) ? 'secret' : 'complete';
+  return nextOpponent(profile)?.team.kind ?? 'complete';
 }
 
 export interface GameResult {

@@ -32,14 +32,19 @@ export interface Appearance {
   jerseyNumber: number;
 }
 
+// Every athlete is an anthropomorphic bird. The "head" id is the species: it picks the head art and
+// the body traits (leg and neck length, plumage). skinTone picks one of six plumage variants.
 export const HUMAN_HEAD_IDS = [
-  'fade', 'buzz', 'afro', 'locs', 'mohawk', 'bald', 'flattop', 'cornrows',
-  'ponytail', 'curly', 'headband', 'goggles', 'beard', 'mullet', 'bun', 'topknot',
+  'mallard', 'goose', 'ostrich', 'flamingo', 'penguin', 'pelican', 'peacock', 'emu',
+  'eagle', 'owl', 'rooster', 'toucan', 'puffin', 'pigeon', 'swan', 'crow',
 ] as const;
 export const SECRET_HEAD_IDS = [
-  'king', 'robot', 'alien', 'pumpkin', 'shark', 'luchador', 'skull', 'astronaut',
-  'hotdog', 'eyeball', 'wizard', 'dino', 'cat', 'yeti', 'tv', 'statue',
+  'kiwi', 'dodo', 'turkey', 'vulture', 'chick', 'rubberduck', 'phoenix', 'robobird',
+  'shoebill', 'cassowary', 'hummingbird', 'pirateparrot', 'kingduck', 'bonebird', 'dinobird', 'decoy',
 ] as const;
+/** Species available from the start. Same list as HUMAN_HEAD_IDS; the old name stays for callers. */
+export const BASE_SPECIES_IDS = HUMAN_HEAD_IDS;
+export const SECRET_SPECIES_IDS = SECRET_HEAD_IDS;
 export type HeadId = (typeof HUMAN_HEAD_IDS)[number] | (typeof SECRET_HEAD_IDS)[number];
 
 export const LOGO_ICONS = [
