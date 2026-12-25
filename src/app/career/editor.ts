@@ -20,6 +20,7 @@ import {
   drawFooter,
   drawHeader,
   fillRect,
+  fitLook,
   fitText,
   frameRect,
   persistSave,
@@ -253,11 +254,10 @@ export function drawStage(ctx: Ctx2D, x: number, y: number, w: number, floor: nu
 const HERO_SCALE = 2;
 const HERO_FLOOR_GAP = 11;
 const HERO_HEADROOM = 4;
-const HERO_MAX_SINK = 24;
 /** Space above the head for a raised ball. */
 const HERO_REACH = 22;
 
-/** Double-size bird on a stage that fills the box. The floor sinks for tall birds and jumps, so heads stay visible. */
+/** Double-size bird on a stage that fills the box. Tall birds shrink to fit, and the floor sinks during jumps. */
 export function drawHeroBird(
   ctx: Ctx2D,
   app: App,
@@ -267,14 +267,13 @@ export function drawHeroBird(
   t: number,
   shade?: string,
 ): void {
-  const standing = app.sprites.getFrame(look, { anim: 'stand', t: 0, dur: 0, variant: 0, facing: 1, hasBall: false });
-  const base = box.y + box.h - HERO_FLOOR_GAP;
-  const sink = box.y + HERO_HEADROOM + standing.ay * HERO_SCALE - base;
-  const rest = base + Math.min(HERO_MAX_SINK, Math.max(0, sink));
+  const rest = box.y + box.h - HERO_FLOOR_GAP;
+  const fitted = fitLook(app, look, Math.floor((rest - box.y - HERO_HEADROOM) / HERO_SCALE));
+  const standing = app.sprites.getFrame(fitted, { anim: 'stand', t: 0, dur: 0, variant: 0, facing: 1, hasBall: false });
   const headroom = Math.max(0, rest - standing.ay * HERO_SCALE - box.y - HERO_REACH);
   const floor = rest + Math.max(0, previewAt(steps, t).lift * HERO_SCALE - headroom);
   drawStage(ctx, box.x, box.y, box.w, floor, look.uniform, t);
-  drawBird(ctx, app, look, box.x + box.w / 2 - 4, floor, steps, t, { scale: HERO_SCALE, shade });
+  drawBird(ctx, app, fitted, box.x + box.w / 2 - 4, floor, steps, t, { scale: HERO_SCALE, shade });
 }
 
 export function openEditor(app: App, profile: Profile, options: EditorOptions = {}): void {

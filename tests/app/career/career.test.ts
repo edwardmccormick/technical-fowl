@@ -2,13 +2,13 @@ import '../../../tools/headless';
 import { describe, expect, it } from 'vitest';
 import { EditorScene } from '../../../src/app/career/editor';
 import { LadderScene } from '../../../src/app/career/ladder';
-import { Draft, archetypeLabel, evenBuild, lastWingman, resolveClash, unlockProgress } from '../../../src/app/career/model';
+import { MAX_HINT_LINES, unlockHintLines } from '../../../src/app/career/pages';
+import { CAREER_CONFIG, Draft, SWATCHES, archetypeLabel, evenBuild, lastWingman, resolveClash, unlockProgress } from '../../../src/app/career/model';
 import { openBuildABirdWith, openCareerWith } from '../../../src/app/career/open';
 import { RewardsScene } from '../../../src/app/career/rewards';
 import { colorDistance } from '../../../src/gfx/pixels';
 import { createCanvas } from '../../../src/gfx/canvas';
 import {
-  BOSS_TEAM,
   LEAGUE,
   MemoryStore,
   UNLOCKS,
@@ -22,7 +22,7 @@ import {
   validatePerks,
   type Profile,
 } from '../../../src/meta';
-import { ATTR_KEYS } from '../../../src/shared/types';
+import { ATTR_KEYS, type Uniform } from '../../../src/shared/types';
 import { createFakeApp, fakeRunner, type FakeApp, type FakeOutcome, type Press } from './fakeApp';
 
 const NOW = '2026-01-02T03:04:05.000Z';
@@ -76,7 +76,7 @@ describe('Build-A-Bird', () => {
     // Clear DUCKY, type "BA", and use the END key.
     app.press('enter', ...times(5, 'back'), 'right', 'enter', 'left', 'enter');
     app.press('up', ...times(8, 'right'), 'enter');
-    // Number 1 to 2.
+    // Number 0 to 1.
     app.press('down', 'down', 'right');
     // Species tab: pick the goose.
     app.press('back', 'right', 'confirm', 'right', 'confirm');
@@ -85,7 +85,7 @@ describe('Build-A-Bird', () => {
 
     expect(app.save.profiles).toHaveLength(1);
     const reloaded = createFakeApp({ store: app.store });
-    expect(bird(reloaded)).toMatchObject({ name: 'BA', appearance: { headId: 'goose', jerseyNumber: 2 } });
+    expect(bird(reloaded)).toMatchObject({ name: 'BA', appearance: { headId: 'goose', jerseyNumber: 1 } });
     expect(validateBuild(bird(reloaded).attrs, budgetFor(bird(reloaded))).ok).toBe(true);
     app.press('back');
     expect(app.scenes.top).toBe(caller);
@@ -295,15 +295,33 @@ describe('The Pecking Order', () => {
     expect(nextOpponent(bird(app))?.team.kind).toBe('secret');
   });
 
-  it('keeps the primaries apart for every pairing', () => {
+  it('keeps a custom kit apart from every opponent', () => {
     const profile = createProfile('TESTER', NOW);
+    const kits = [profile.uniform as Uniform, ...SWATCHES.map((primary) => ({ primary, secondary: '#ffffff', trim: '#ffffff' }))];
+    for (const uniform of kits) {
+      profile.uniform = uniform;
+      for (const opponent of ladderOrder()) {
+        const alt = resolveClash(profile, LEAGUE[0], opponent);
+        const primary = (alt.opponent ? opponent.altUniform : opponent.uniform).primary;
+        const distance = colorDistance(uniform.primary, primary);
+        expect(distance, `${uniform.primary} against ${opponent.id}`).toBeGreaterThanOrEqual(CAREER_CONFIG.minColorDistance);
+      }
+    }
+  });
+
+  it('shows every unlock hint in full', () => {
+    for (const { hint } of UNLOCKS) expect(unlockHintLines(hint).length, hint).toBeLessThanOrEqual(MAX_HINT_LINES);
+  });
+
+  it('keeps the team colors apart for every pairing', () => {
+    const profile: Profile = { ...createProfile('TESTER', NOW), uniform: 'team' };
     for (const side of LEAGUE) {
-      for (const opponent of [...LEAGUE, BOSS_TEAM]) {
+      for (const opponent of ladderOrder()) {
         if (side.id === opponent.id) continue;
         const alt = resolveClash(profile, side, opponent);
         const a = (alt.side ? side.altUniform : side.uniform).primary;
         const b = (alt.opponent ? opponent.altUniform : opponent.uniform).primary;
-        expect(colorDistance(a, b), `${side.id} against ${opponent.id}`).toBeGreaterThan(0.2);
+        expect(colorDistance(a, b), `${side.id} against ${opponent.id}`).toBeGreaterThanOrEqual(CAREER_CONFIG.minColorDistance);
       }
     }
   });

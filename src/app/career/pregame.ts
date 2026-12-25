@@ -1,6 +1,7 @@
 import type { Ctx2D } from '../../gfx/canvas';
 import { drawText } from '../../gfx/font';
 import { UI, barWidth, drawBar, drawCursor, drawLogo, drawPanel, drawSelection } from '../../gfx/ui';
+import type { AthleteLook } from '../../gfx/sprites/api';
 import type { MenuInput } from '../../input';
 import { SPECIES, bestPair, getAthlete, getTeam, teamRating, type LadderOpponent, type Profile, type Team } from '../../meta';
 import { ATTR_KEYS, type AthleteDef, type Attributes, type Difficulty, type HeadId } from '../../shared/types';
@@ -22,6 +23,7 @@ import {
   drawHeader,
   drawPortrait,
   fillRect,
+  fitLook,
   fitText,
   frameRect,
   lookOf,
@@ -268,8 +270,9 @@ export class WingmanScene extends CareerScene {
     drawPanel(ctx, x, y, w, h, { style: 'gold' });
     clipped(ctx, x + 4, y + 4, w - 8, floor - y + 7, () => {
       drawStage(ctx, x + 4, y + 4, w - 8, floor, uniform, this.t);
-      drawBird(ctx, this.app, athleteLook(wingman, uniform), x + 160, floor, IDLE, this.t, { facing: -1 });
-      drawBird(ctx, this.app, lookOf(profile, uniform), x + 58, floor, HOOPING, this.t);
+      const fit = (look: AthleteLook) => fitLook(this.app, look, floor - y - 8);
+      drawBird(ctx, this.app, fit(athleteLook(wingman, uniform)), x + 160, floor, IDLE, this.t, { facing: -1 });
+      drawBird(ctx, this.app, fit(lookOf(profile, uniform)), x + 58, floor, HOOPING, this.t);
     });
     fillRect(ctx, x + 4, floor + 10, w - 8, 15, UI.ink);
     fillRect(ctx, x + 4, floor + 10, w - 8, 1, UI.gold);

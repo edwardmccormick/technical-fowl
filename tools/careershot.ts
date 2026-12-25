@@ -161,6 +161,31 @@ const SCREENS: Record<string, Build> = {
   },
   'ladder-boss': (app) => ladder(app, veteran('BILLIAM', 30, 6, (p) => (p.appearance.headId = 'peacock'))),
   'ladder-champion': (app) => ladder(app, veteran('BILLIAM', 31, 6, (p) => (p.appearance.headId = 'peacock'))),
+  'ladder-clucks': (app) => ladder(app, veteran('BILLIAM', 33, 6, (p) => (p.appearance.headId = 'peacock'))),
+  'scout-clucks': (app) => {
+    const profile = veteran('BILLIAM', 33, 6, () => {});
+    withProfiles(app, profile);
+    app.scenes.push(new ScoutScene(app, profile.id, nextOpponent(profile)!, () => {}));
+  },
+  'species-man-locked': (app) => {
+    editor(app, goose(), { tab: 'SPECIES', inside: true });
+    app.press('down', 'down', 'down', 'right', 'right', 'right', 'right', 'right');
+  },
+  'species-man': (app) => {
+    editor(app, veteran('BILLIAM', 34, 6, (p) => (p.appearance.headId = 'man')), { tab: 'SPECIES', inside: true });
+  },
+  'wingman-man': (app) => {
+    const profile = veteran('BILLIAM', 34, 6, (p) => (p.appearance.headId = 'peacock'));
+    withProfiles(app, profile);
+    app.scenes.push(new WingmanScene(app, profile.id, { team: ladderOrder()[0], position: 0, difficulty: 'rookie', strength: 0 }, () => {}));
+    app.press('down', 'left');
+  },
+  'rewards-man': (app) => {
+    const profile = ducky();
+    withProfiles(app, profile);
+    app.scenes.push(new RewardsScene(app, profile.id, afterMatch({ unlocks: unlocked('head:man') })));
+    app.idle(60);
+  },
   scout: (app) => {
     const profile = ducky();
     withProfiles(app, profile);

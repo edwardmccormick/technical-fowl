@@ -1,6 +1,6 @@
 import type { SfxName } from '../../audio/sfx';
 import type { Ctx2D } from '../../gfx/canvas';
-import { drawText } from '../../gfx/font';
+import { drawText, measureText } from '../../gfx/font';
 import { UI, barWidth, drawBar, drawCursor, drawLogo, drawPanel, drawSelection } from '../../gfx/ui';
 import type { MenuInput } from '../../input';
 import {
@@ -30,7 +30,6 @@ import {
   drawPortrait,
   drawScrollbar,
   fillRect,
-  fitText,
   wrapText,
   frameRect,
   type Hint,
@@ -301,7 +300,8 @@ function moveKey(index: number, m: MenuInput): number {
 }
 
 const SPECIES_IDS: readonly HeadId[] = [...BASE_SPECIES_IDS, ...SECRET_SPECIES_IDS];
-const FLOCK = { cols: 8, x: 171, y: 52, cellW: 37, cellH: 31, portrait: 29 };
+const CHIP_GAP = 10;
+const FLOCK = { cols: 9, x: 169, y: 52, cellW: 33, cellH: 31, portrait: 29 };
 
 export class SpeciesPage extends Page {
   private cursor = 0;
@@ -327,8 +327,11 @@ export class SpeciesPage extends Page {
       return;
     }
     const delta = (m.right ? 1 : 0) - (m.left ? 1 : 0) + (m.down ? FLOCK.cols : 0) - (m.up ? FLOCK.cols : 0);
-    const next = this.cursor + delta;
-    if (delta && next >= 0 && next < SPECIES_IDS.length) {
+    const last = SPECIES_IDS.length - 1;
+    const lastRow = Math.floor(last / FLOCK.cols);
+    const canDrop = m.down && Math.floor(this.cursor / FLOCK.cols) < lastRow;
+    const next = canDrop ? Math.min(last, this.cursor + delta) : this.cursor + delta;
+    if (delta && next >= 0 && next <= last) {
       this.cursor = next;
       host.play('menuMove');
     } else if (m.confirm || m.start) {
@@ -365,7 +368,7 @@ export class SpeciesPage extends Page {
         weight: 5,
         bigHead: false,
       };
-      drawPortrait(ctx, host.app, look, x + 3, y, FLOCK.portrait, locked ? '#3f3478' : undefined);
+      drawPortrait(ctx, host.app, look, x + 1, y, FLOCK.portrait, locked ? '#3f3478' : undefined);
       if (locked) drawText(ctx, '?', x + w - 8, y + h - 10, { font: 'big', color: '#8f7fd8', shadow: UI.ink });
       if (i === chosen) drawCheck(ctx, x + w - 10, y + 1);
     });
@@ -386,15 +389,17 @@ export class SpeciesPage extends Page {
     const info = SPECIES[id];
     drawText(ctx, info.label, PAGE.left + 7, y + 6, { font: 'big', color: UI.gold, shadow: UI.ink });
     drawLines(ctx, info.specialty, PAGE.left + 7, y + 19, WIDTH - 14, 10, { color: UI.text, shadow: UI.ink });
-    drawText(ctx, info.blurb, PAGE.left + 7, y + 31, { color: UI.textDim });
+    drawLines(ctx, info.blurb, PAGE.left + 7, y + 30, WIDTH - 14, 9, { color: UI.textDim });
     let x = PAGE.left + 7;
     const mods = ATTR_KEYS.filter((key) => info.mods[key]);
-    if (!mods.length) drawText(ctx, 'NO RATING CHANGES', x, y + 46, { color: UI.cool, shadow: UI.ink });
-    for (const key of mods) {
-      const value = info.mods[key]!;
-      const chip = `${value > 0 ? '+' : ''}${value} ${ATTR_INFO[key].label}`;
-      drawText(ctx, chip, x, y + 46, { color: value > 0 ? UI.good : UI.hot, shadow: UI.ink });
-      x += chip.length * 6 + 8;
+    if (!mods.length) drawText(ctx, 'NO RATING CHANGES', x, y + 49, { color: UI.cool, shadow: UI.ink });
+    const chipsFor = (name: 'label' | 'short') =>
+      mods.map((key) => ({ text: `${info.mods[key]! > 0 ? '+' : ''}${info.mods[key]} ${ATTR_INFO[key][name]}`, up: info.mods[key]! > 0 }));
+    const widthOf = (chips: { text: string }[]) => chips.reduce((sum, chip) => sum + measureText(chip.text) + CHIP_GAP, -CHIP_GAP);
+    const full = chipsFor('label');
+    for (const chip of widthOf(full) > WIDTH - 14 ? chipsFor('short') : full) {
+      drawText(ctx, chip.text, x, y + 49, { color: chip.up ? UI.good : UI.hot, shadow: UI.ink });
+      x += measureText(chip.text) + CHIP_GAP;
     }
   }
 }
@@ -644,7 +649,11 @@ export class PerksPage extends Page {
   }
 }
 
-const STATS_VIEW = { listX: 318, rows: 5, rowH: 34, top: 69 };
+const STATS_VIEW = { listX: 318, rows: 4, rowH: 42, top: 69, hintLines: 3, hintLineH: 9 };
+const UNLOCK_W = PAGE.right - STATS_VIEW.listX - 6;
+
+export const unlockHintLines = (hint: string): string[] => wrapText(hint, UNLOCK_W - 8);
+export const MAX_HINT_LINES = STATS_VIEW.hintLines;
 
 export class StatsPage extends Page {
   hints(): Hint[] {
@@ -707,8 +716,8 @@ export class StatsPage extends Page {
 
   private drawUnlocks(ctx: Ctx2D, active: boolean): void {
     const { profile } = this.host.draft;
-    const { listX, rows, rowH, top } = STATS_VIEW;
-    const w = PAGE.right - listX - 6;
+    const { listX, rows, rowH, top, hintLineH } = STATS_VIEW;
+    const w = UNLOCK_W;
     drawText(ctx, 'UNLOCKS', listX + 2, 53, { font: 'big', color: active ? UI.gold : UI.textDim, shadow: UI.ink });
     drawText(ctx, `${profile.unlocks.length} OF ${UNLOCKS.length}`, PAGE.right, 54, { align: 'right', color: UI.textDim });
     UNLOCKS.slice(this.row, this.row + rows).forEach((unlock, i) => {
@@ -719,10 +728,8 @@ export class StatsPage extends Page {
       if (done) drawCheck(ctx, listX + 4, y + 3);
       else drawLock(ctx, listX + 4, y + 2);
       const secret = !done && unlock.kind === 'head';
-      drawText(ctx, secret ? '??? BIRD' : unlock.label, listX + 18, y + 3, { color: done ? UI.good : '#ffffff', shadow: UI.ink });
-      const [first, ...rest] = wrapText(unlock.hint, w - 8);
-      drawText(ctx, first, listX + 4, y + 14, { color: UI.textDim });
-      drawText(ctx, fitText(rest.join(' '), w - 8), listX + 4, y + 23, { color: UI.textDim });
+      drawText(ctx, secret ? '??? SPECIES' : unlock.label, listX + 18, y + 3, { color: done ? UI.good : '#ffffff', shadow: UI.ink });
+      unlockHintLines(unlock.hint).forEach((line, n) => drawText(ctx, line, listX + 4, y + 13 + n * hintLineH, { color: UI.textDim }));
       if (progress) {
         drawText(ctx, `${progress.have}/${progress.need}`, listX + w - 3, y + 3, { align: 'right', color: UI.cool });
       }

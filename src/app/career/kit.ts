@@ -180,6 +180,13 @@ export function drawPortrait(ctx: Ctx2D, app: App, look: AthleteLook, x: number,
   ctx.drawImage(asImage(shade ? silhouette(surface, shade) : surface), Math.round(x), Math.round(y));
 }
 
+/** Shrinks the body if the standing sprite is taller than maxHeight, so the head and the feet both show. */
+export function fitLook(app: App, look: AthleteLook, maxHeight: number): AthleteLook {
+  const standing = app.sprites.getFrame(look, { anim: 'stand', t: 0, dur: 0, variant: 0, facing: 1, hasBall: false });
+  if (standing.ay <= maxHeight) return look;
+  return { ...look, bodyScale: Math.floor((maxHeight / standing.ay) * 50) / 50 };
+}
+
 export interface PreviewStep {
   anim: AnimId;
   seconds: number;
