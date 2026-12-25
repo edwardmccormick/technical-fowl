@@ -102,14 +102,14 @@ export class VersusScene implements Scene {
     drawText(ctx, name, cx, VERSUS.nameY, { ...style, align: 'center', color: '#ffffff', color2: brightTone(uniform), outline: UI.ink, shadow: UI.ink });
     const city = getTeam(team.teamId)?.city;
     if (city) drawText(ctx, city, cx, VERSUS.nameY + 23, { align: 'center', color: '#e8e0ff', shadow: UI.ink });
-    team.players.forEach((slot, i) => this.drawBird(ctx, slot, uniform, cx + (i === 0 ? -0.5 : 0.5) * VERSUS.birds.gap, side === 1));
+    team.players.forEach((slot, i) => this.drawBird(ctx, slot, uniform, cx + (i === 0 ? -0.5 : 0.5) * VERSUS.birds.gap));
   }
 
-  private drawBird(ctx: Ctx2D, slot: PlayerSlot, uniform: Uniform, cx: number, flip: boolean): void {
+  private drawBird(ctx: Ctx2D, slot: PlayerSlot, uniform: Uniform, cx: number): void {
     const { y, size } = VERSUS.birds;
     const human = slot.control.kind === 'human' ? slot.control.pad : null;
     const color = human === null ? CPU_COLOR : PAD_COLORS[human];
-    drawPortrait(ctx, this.app.sprites, slot.athlete, uniform, Math.round(cx - size / 2), y, size, { frame: uniform.secondary, flip });
+    drawPortrait(ctx, this.app.sprites, slot.athlete, uniform, Math.round(cx - size / 2), y, size, { frame: uniform.secondary });
     drawTag(ctx, human === null ? 'CPU' : `P${human + 1}`, cx, y - 5, color);
     drawText(ctx, slot.athlete.name, cx, y + size + 7, { font: 'big', align: 'center', color: '#ffffff', outline: UI.ink });
     if (slot.athlete.nickname) drawText(ctx, `"${slot.athlete.nickname}"`, cx, y + size + 20, { align: 'center', color: UI.gold, shadow: UI.ink });

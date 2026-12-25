@@ -10,6 +10,8 @@ export const HUD = {
   board: { x: 154, y: 3, teamW: 56, clockW: 60, h: 37 },
   meter: { w: 112, h: 18, margin: 4, top: 3, gap: 1, segments: 24 },
   shotClockWarn: 5,
+  /** A shot clock rule of this many seconds or more means "off". */
+  shotClockOff: 99,
   clockWarn: 10,
   callout: { y: 54, seconds: 1.5, slamSeconds: 0.07, maxWidth: 460 },
   indicatorMinY: 60,
@@ -234,7 +236,9 @@ export function createHud(): Hud {
       drawText(ctx, periodLabel(state.period, state.setup.rules.periods), cx, b.y + 3, { align: 'center', color: '#b8a8f0' });
       const lastSeconds = state.clock <= HUD.clockWarn && state.phase !== 'final';
       const clockColor = lastSeconds && Math.floor(t * 4) % 2 ? '#ff4f3a' : '#ffffff';
-      drawText(ctx, clockLabel(state.clock), cx, b.y + 12, { font: 'big', align: 'center', color: clockColor, shadow: UI.ink });
+      const shotClockOn = state.setup.rules.shotClockSeconds < HUD.shotClockOff;
+      drawText(ctx, clockLabel(state.clock), cx, b.y + (shotClockOn ? 12 : 18), { font: 'big', align: 'center', color: clockColor, shadow: UI.ink });
+      if (!shotClockOn) return;
       const shot = Math.max(0, Math.ceil(state.shotClock));
       const urgent = shot <= HUD.shotClockWarn && state.phase === 'live';
       const pulse = urgent && Math.floor(t * 6) % 2 === 0;

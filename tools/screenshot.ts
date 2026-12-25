@@ -137,6 +137,10 @@ const SCREENS: Record<string, (app: FakeApp) => void> = {
     openTitle(app);
     app.run(190);
   },
+  attract(app) {
+    openTitle(app);
+    app.run(1500);
+  },
   menu: menuAt,
   join: (app) => {
     joinTwo(app);
@@ -186,13 +190,27 @@ const SCREENS: Record<string, (app: FakeApp) => void> = {
   },
   pause(app) {
     const { state } = pauseAt(app);
-    app.scenes.push(new PauseScene(app, state, 0, nothing));
+    app.scenes.push(new PauseScene(app, state, 0, 'exhibition', nothing));
     app.run(4);
   },
   quit(app) {
     const { state } = pauseAt(app);
-    app.scenes.push(new PauseScene(app, state, 0, nothing));
+    app.scenes.push(new PauseScene(app, state, 0, 'exhibition', nothing));
     app.keys('KeyW', 'Enter');
+  },
+  pauseCareer(app) {
+    const { state } = pauseAt(app);
+    app.scenes.push(new PauseScene(app, state, 0, 'career', nothing));
+  },
+  quitCareer(app) {
+    SCREENS.pauseCareer(app);
+    app.keys('KeyW', 'Enter');
+  },
+  shotClockOff(app) {
+    const request = makeRequest(4, 9, [human(0), cpu, cpu, cpu]);
+    request.setup.rules.shotClockSeconds = 999;
+    app.scenes.reset(new MatchScene(app, request.setup, { final: nothing }));
+    app.run(300);
   },
   pauseControls(app) {
     pauseAt(app);

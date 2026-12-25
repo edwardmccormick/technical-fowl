@@ -4,6 +4,7 @@ import { UI, drawPanel } from '../../gfx/ui';
 import type { DeviceId, MenuInput } from '../../input';
 import { VIEW } from '../../shared/projection';
 import type { App } from '../context';
+import type { MatchRequest } from '../flow';
 import type { Scene } from '../scene';
 import { PAD_COLORS, deviceName, menuHints, moveLabel } from './common';
 import { ConfirmDialog, MenuList, accepts, drawDim, drawFooter, drawPortrait } from './widgets';
@@ -12,8 +13,14 @@ import { clashFreeUniforms } from './common';
 
 const PAUSE = {
   panel: { x: 140, y: 62, w: 200, h: 132 },
+  careerNote: { y: 201, h: 17 },
   rowH: 20,
   controls: { x: 76, y: 40, w: 328, h: 196, rowH: 15 },
+};
+
+const QUIT_LINES: Record<MatchRequest['mode'], string> = {
+  exhibition: 'THE GAME ENDS HERE AND NOBODY WINS. THE GEESE WILL HEAR ABOUT IT.',
+  career: 'QUITTING RECORDS NOTHING: NO WIN, NO LOSS, NO STATS. THE GEESE WILL STILL KNOW.',
 };
 
 /** Menu input of the player who paused. If their device is gone, any device can answer. */
@@ -34,6 +41,7 @@ export class PauseScene implements Scene {
     private readonly app: App,
     private readonly state: GameState,
     private readonly pad: number,
+    private readonly mode: MatchRequest['mode'],
     private readonly onQuit: () => void,
   ) {}
 
@@ -58,7 +66,7 @@ export class PauseScene implements Scene {
     else {
       app.scenes.push(new ConfirmDialog(app, {
         title: 'CHICKEN OUT?',
-        lines: ['THE GAME ENDS HERE AND NOBODY WINS. THE GEESE WILL HEAR ABOUT IT.'],
+        lines: [QUIT_LINES[this.mode]],
         yes: 'QUIT',
         no: 'KEEP PLAYING',
         slot: app.input.isConnected(this.device) ? this.pad : 'any',
@@ -80,6 +88,12 @@ export class PauseScene implements Scene {
       drawText(ctx, player.slot.athlete.name, panel.x + 58, panel.y + 33, { font: 'big', color: '#ffffff', shadow: UI.ink });
     }
     this.menu.draw(ctx, panel.x + 12, panel.y + 60, panel.w - 24, t, { rowH, align: 'center' });
+    if (this.mode === 'career') {
+      const { y, h } = PAUSE.careerNote;
+      ctx.fillStyle = UI.ink;
+      ctx.fillRect(panel.x, y, panel.w, h);
+      drawText(ctx, 'QUITTING RECORDS NOTHING', VIEW.width / 2, y + 5, { align: 'center', color: '#ffe08a' });
+    }
     drawFooter(ctx, menuHints(this.app.input, this.device, 'SELECT', 'RESUME'));
   }
 }

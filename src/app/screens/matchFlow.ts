@@ -25,7 +25,7 @@ export const runMatch: RunMatch = (app, request, handlers) => {
     new MatchScene(app, setup, {
       pause: (state, pad) => {
         app.audio.play('whistle');
-        app.scenes.push(new PauseScene(app, state, pad, () => finish({ state, quit: true, winner: -1 }, 2)));
+        app.scenes.push(new PauseScene(app, state, pad, request.mode, () => finish({ state, quit: true, winner: -1 }, 2)));
       },
       periodEnd: (state, resume) => {
         const halftime = state.period === Math.floor(state.setup.rules.periods / 2);

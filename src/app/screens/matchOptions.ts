@@ -167,7 +167,7 @@ export class MatchOptionsScene extends MenuScene {
       const team = this.draft.teams[side];
       const uniform = this.uniforms[side];
       const cx = card.x + (side === 0 ? 52 : card.w - 52);
-      this.draft.picks[side].forEach((bird, i) => drawPortrait(ctx, this.app.sprites, bird, uniform, cx - 38 + i * 42, card.y + 11, 34, { frame: uniform.secondary, flip: side === 1 }));
+      this.draft.picks[side].forEach((bird, i) => drawPortrait(ctx, this.app.sprites, bird, uniform, cx - 38 + i * 42, card.y + 11, 34, { frame: uniform.secondary }));
       drawText(ctx, team.name, cx, card.y + 53, { align: 'center', color: brightTone(uniform), shadow: UI.ink });
       drawLogo(ctx, team.logo, uniform, cx, card.y + 68, 12);
     }

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createCanvas } from '../../../tools/headless';
 import { MatchScene } from '../../../src/app/matchScene';
 import { openMainMenu, openTitle } from '../../../src/app/screens';
+import { demoSetup } from '../../../src/app/screens/attract';
 import { exhibitionArenas, exhibitionTeams } from '../../../src/app/screens/exhibition';
 import { createProfile } from '../../../src/meta';
 import type { MatchSetup } from '../../../src/shared/types';
@@ -43,7 +44,60 @@ describe('title and main menu', () => {
   });
 });
 
+describe('attract mode', () => {
+  const IDLE = 12 * 60 + 5;
+
+  it('starts a CPU-only demo without music after the title is idle', () => {
+    openTitle(app);
+    app.run(IDLE - 100);
+    app.keys('ArrowUp');
+    app.run(IDLE - 100);
+    expect(app.topName()).toBe('TitleScene');
+    app.run(100);
+    expect(app.topName()).toBe('AttractScene');
+    app.scenes.render(createCanvas(480, 270).ctx, 1);
+  });
+
+  it('returns to the title on any key and to the menu on START', () => {
+    openTitle(app);
+    app.run(IDLE);
+    app.keys('KeyA');
+    expect(app.topName()).toBe('TitleScene');
+    app.run(IDLE);
+    app.keys('Enter');
+    expect(app.topName()).toBe('MainMenuScene');
+    app.keys('Escape');
+    expect(app.topName()).toBe('TitleScene');
+  });
+
+  it('loops back to the title by itself', () => {
+    openTitle(app);
+    app.run(IDLE);
+    app.run(45 * 60);
+    expect(app.topName()).toBe('TitleScene');
+  });
+
+  it('always picks two different teams and four CPU birds', () => {
+    for (let seed = 0; seed < 900; seed += 7) {
+      const setup = demoSetup(seed);
+      expect(setup.teams[0].teamId).not.toBe(setup.teams[1].teamId);
+      expect(controls(setup)).toEqual([['cpu', 'cpu'], ['cpu', 'cpu']]);
+    }
+  });
+});
+
 describe('exhibition flow', () => {
+  it('adds a second player only on SHOOT or confirm', () => {
+    app.connectPad(0);
+    openMainMenu(app);
+    app.keys('Enter', 'ArrowRight', 'ArrowUp', 'KeyL', 'Backspace');
+    app.pad(0, PAD.up, PAD.b);
+    expect(app.input.slots).toEqual(['kb1', null, null, null]);
+    app.keys('KeyK');
+    app.pad(0, PAD.x);
+    expect(app.input.slots).toEqual(['kb1', 'kb2', 'gp0', null]);
+  });
+
   it('sets up one human against the CPU', () => {
     openMainMenu(app);
     app.keys('Enter');

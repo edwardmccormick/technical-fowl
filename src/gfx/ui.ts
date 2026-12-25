@@ -154,7 +154,7 @@ export function drawButtonHint(ctx: Ctx2D, button: string, label: string, x: num
     return b;
   });
   blit(ctx, cap, px, py);
-  drawText(ctx, button, px + capW / 2 + 0.5, py + 3, { align: 'center', color: luminance(color) > 0.5 ? UI.ink : '#ffffff' });
+  drawText(ctx, button, px + capW / 2, py + 3, { align: 'center', color: luminance(color) > 0.5 ? UI.ink : '#ffffff' });
   drawText(ctx, label, px + capW + 4, py + 3, { color: UI.text, shadow: UI.ink });
   return capW + 4 + measureText(label);
 }

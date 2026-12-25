@@ -53,13 +53,13 @@ export function leader(state: GameState): TeamId | -1 {
   return a === b ? -1 : a > b ? 0 : 1;
 }
 
-const PERIODS = { nameW: 62, rowH: 17, headH: 12, totalW: 30, minColW: 19 };
+const PERIODS = { nameW: 62, rowH: 17, headH: 12, totalW: 30, maxOvertimes: 2 };
 
 export function periodTableHeight(): number {
   return PERIODS.headH + PERIODS.rowH * 2;
 }
 
-/** Score by period. Long overtime games show the latest periods only. */
+/** Score by period. From the third overtime, one OT column holds the total of all overtimes. */
 export function drawPeriodTable(
   ctx: Ctx2D,
   state: GameState,
@@ -69,17 +69,18 @@ export function drawPeriodTable(
   w: number,
 ): void {
   const { periods } = state.setup.rules;
-  const count = Math.max(periods, state.periodScores[0].length);
-  const { nameW, rowH, headH, totalW, minColW } = PERIODS;
-  const first = Math.max(0, count - Math.floor((w - nameW - totalW) / minColW));
-  const shown = count - first;
-  const colW = Math.floor((w - nameW - totalW) / shown);
+  const { nameW, rowH, headH, totalW, maxOvertimes } = PERIODS;
+  const collapse = state.periodScores[0].length > periods + maxOvertimes;
+  const count = collapse ? periods + 1 : Math.max(periods, state.periodScores[0].length);
+  const colW = Math.floor((w - nameW - totalW) / count);
+  const valueOf = (t: number, i: number): number | undefined =>
+    collapse && i === periods ? state.periodScores[t].slice(periods).reduce((sum, n) => sum + n, 0) : state.periodScores[t][i];
   const label = (i: number) => (i < periods ? `Q${i + 1}` : i === periods ? 'OT' : `${i - periods + 1}OT`);
-  const colX = (i: number) => x + nameW + (i - first) * colW + Math.floor(colW / 2);
+  const colX = (i: number) => x + nameW + i * colW + Math.floor(colW / 2);
   const totalX = x + w - totalW / 2;
 
-  for (let i = first; i < count; i++) {
-    const now = i === state.period - 1;
+  for (let i = 0; i < count; i++) {
+    const now = i === Math.min(state.period, count) - 1;
     drawText(ctx, label(i), colX(i), y, { align: 'center', color: now ? UI.gold : '#9d90c4' });
   }
   drawText(ctx, 'T', totalX, y, { align: 'center', color: '#9d90c4' });
@@ -90,8 +91,8 @@ export function drawPeriodTable(
     ctx.fillRect(x + nameW - 4, top, w - nameW + 4, rowH - 2);
     drawLogo(ctx, logoOf(team.teamId), uniforms[t], x + 9, top + 7, 12);
     drawText(ctx, team.abbr, x + 20, top + 3, { font: 'big', color: '#ffffff', shadow: UI.ink });
-    for (let i = first; i < count; i++) {
-      const value = state.periodScores[t][i];
+    for (let i = 0; i < count; i++) {
+      const value = valueOf(t, i);
       drawText(ctx, value === undefined ? '-' : String(value), colX(i), top + 3, { font: 'big', align: 'center', color: value === undefined ? '#5a4d94' : UI.text });
     }
     drawText(ctx, String(state.score[t]), totalX, top + 3, { font: 'big', align: 'center', color: leader(state) === t ? UI.gold : '#ffffff', shadow: UI.ink });

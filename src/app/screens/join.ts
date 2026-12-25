@@ -1,7 +1,7 @@
 import type { Ctx2D } from '../../gfx/canvas';
 import { drawText } from '../../gfx/font';
 import { UI, drawCursor, drawPanel } from '../../gfx/ui';
-import type { DeviceId } from '../../input';
+import { KEYBOARD_IDS, type DeviceId } from '../../input';
 import type { App } from '../context';
 import { CPU_COLOR, HOT, MenuScene, PAD_COLORS, backLabel, confirmLabel, deviceName, moveLabel } from './common';
 import { TeamSelectScene } from './teamSelect';
@@ -53,6 +53,20 @@ export class JoinScene extends MenuScene {
     this.countdown = 0;
   }
 
+  /**
+   * Only SHOOT or confirm adds a player. Both keyboard halves share one keyboard, so a player who
+   * touches the arrow keys must not add a second one.
+   */
+  private asksToJoin(device: DeviceId): boolean {
+    const { input } = this.app;
+    // Menu and pad reads go through a slot, so the device borrows a free one.
+    const slot = this.seats.indexOf(null);
+    input.assign(slot, device);
+    const yes = input.menu(slot).confirm || input.getPad(slot).shoot;
+    input.unassign(slot);
+    return yes;
+  }
+
   private leave(slot: number): void {
     this.seats[slot] = null;
     this.app.input.unassign(slot);
@@ -91,6 +105,7 @@ export class JoinScene extends MenuScene {
 
     for (const device of newcomers) {
       if (!this.seats.includes(null)) break;
+      if (!this.asksToJoin(device)) continue;
       this.join(device);
       audio.play('catch');
     }
@@ -134,11 +149,15 @@ export class JoinScene extends MenuScene {
       drawPanel(ctx, x, y, w, h, { style: 'dark' });
       drawText(ctx, `P${slot + 1}`, cx, y + 14, { font: 'big', scale: 2, align: 'center', color: '#4a3f80', shadow: UI.ink });
       if ((this.ticks + slot * 12) % 70 < 48) {
-        ['PRESS ANY', 'BUTTON', 'TO JOIN'].forEach((line, i) =>
+        ['PRESS', 'SHOOT', 'TO JOIN'].forEach((line, i) =>
           drawText(ctx, line, cx, y + 58 + i * 13, { font: 'big', align: 'center', color: '#c4b8e8', shadow: UI.ink }));
       }
-      drawText(ctx, 'OR LEAVE IT', cx, y + 118, { align: 'center', color: '#6a5ca8' });
-      drawText(ctx, 'TO THE CPU', cx, y + 128, { align: 'center', color: '#6a5ca8' });
+      const { input } = this.app;
+      const keyboard = KEYBOARD_IDS.find((id) => !input.slots.includes(id));
+      const keys = [...(keyboard ? [`KEY ${input.describeBinding(keyboard, 'shoot')}`] : []), 'PAD A OR X'];
+      keys.forEach((line, i) => drawText(ctx, line, cx, y + 102 + i * 11, { align: 'center', color: '#9d90c4' }));
+      drawText(ctx, 'OR LEAVE IT', cx, y + 130, { align: 'center', color: '#6a5ca8' });
+      drawText(ctx, 'TO THE CPU', cx, y + 140, { align: 'center', color: '#6a5ca8' });
       return;
     }
     drawPanel(ctx, x, y, w, h, { style: seat.ready ? 'gold' : 'steel' });

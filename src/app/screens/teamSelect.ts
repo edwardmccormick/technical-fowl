@@ -136,8 +136,8 @@ export class TeamSelectScene extends MenuScene {
 
     const { portrait, logo } = TEAMS;
     const [a, b] = bestPair(team);
-    drawPortrait(ctx, this.app.sprites, a, uniform, x + 18, y + 13, portrait, { frame: uniform.secondary, flip: side === 1 });
-    drawPortrait(ctx, this.app.sprites, b, uniform, x + w - 18 - portrait, y + 13, portrait, { frame: uniform.secondary, flip: side === 1 });
+    drawPortrait(ctx, this.app.sprites, a, uniform, x + 18, y + 13, portrait, { frame: uniform.secondary });
+    drawPortrait(ctx, this.app.sprites, b, uniform, x + w - 18 - portrait, y + 13, portrait, { frame: uniform.secondary });
     drawLogo(ctx, team.logo, uniform, cx, y + 37, logo);
     if (active) {
       drawCursor(ctx, x + 5, y + 36, this.t, 'left', color);

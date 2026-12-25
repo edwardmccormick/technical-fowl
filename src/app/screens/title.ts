@@ -4,6 +4,7 @@ import { drawText } from '../../gfx/font';
 import { UI, drawCredits, drawPanel, drawTitleLogo } from '../../gfx/ui';
 import { LEAGUE } from '../../meta';
 import type { App } from '../context';
+import { ATTRACT, AttractScene } from './attract';
 import { MenuScene, menuHints } from './common';
 import { openExhibition } from './exhibition';
 import { openOptions } from './options';
@@ -41,11 +42,25 @@ function drawParade(ctx: Ctx2D, app: App, t: number): void {
 }
 
 export class TitleScene extends MenuScene {
+  private idle = 0;
+
+  resume(): void {
+    super.resume();
+    this.idle = 0;
+  }
+
   protected update(): void {
-    const m = this.app.input.menu('any');
-    if (!accepts(m)) return;
-    this.app.audio.play('menuConfirm');
-    this.app.scenes.push(new MainMenuScene(this.app));
+    const { app } = this;
+    const m = app.input.menu('any');
+    const openMenu = () => app.scenes.push(new MainMenuScene(app));
+    if (accepts(m)) {
+      app.audio.play('menuConfirm');
+      openMenu();
+      return;
+    }
+    const touched = app.input.deviceJustPressedAnything().length > 0 || Object.values(m).some(Boolean);
+    this.idle = touched ? 0 : this.idle + 1;
+    if (this.idle >= ATTRACT.idleTicks) app.scenes.push(new AttractScene(app, openMenu));
   }
 
   protected draw(ctx: Ctx2D): void {

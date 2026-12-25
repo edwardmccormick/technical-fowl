@@ -304,7 +304,7 @@ export function drawPortrait(
   x: number,
   y: number,
   size: number,
-  opts: { frame?: string; dim?: boolean; flip?: boolean } = {},
+  opts: { frame?: string; dim?: boolean } = {},
 ): void {
   ctx.fillStyle = UI.ink;
   ctx.fillRect(x - 2, y - 2, size + 4, size + 4);
@@ -315,14 +315,7 @@ export function drawPortrait(
     ctx.fillStyle = darken(base, Math.floor((i / size) * 5) / 9);
     ctx.fillRect(x, y + i, size, 1);
   }
-  const image = asImage(sprites.getPortrait(athleteLook(athlete, uniform), size));
-  if (opts.flip) {
-    ctx.save();
-    ctx.translate(x + size, y);
-    ctx.scale(-1, 1);
-    ctx.drawImage(image, 0, 0);
-    ctx.restore();
-  } else ctx.drawImage(image, x, y);
+  ctx.drawImage(asImage(sprites.getPortrait(athleteLook(athlete, uniform), size)), x, y);
   if (opts.dim) {
     ctx.fillStyle = UI.ink;
     for (let j = 0; j < size; j++) for (let i = j % 2; i < size; i += 2) ctx.fillRect(x + i, y + j, 1, 1);

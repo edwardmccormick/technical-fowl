@@ -8,9 +8,9 @@ import type { TeamId } from '../../sim/types';
 import type { App } from '../context';
 import type { MatchRequest, MatchResult } from '../flow';
 import type { Scene } from '../scene';
-import { brightTone, clashFreeUniforms, drawTeamBand, logoOf, speciesOf } from './common';
+import { brightTone, clashFreeUniforms, confirmLabel, drawTeamBand, logoOf, speciesOf } from './common';
 import { birdOfTheGame, drawPeriodTable, teamLines, type BirdLine } from './stats';
-import { MenuList, drawPortrait, drawStatTable, fitStyle, wrapText, type TableColumn, type TableRow } from './widgets';
+import { MenuList, drawFooter, drawPortrait, drawStatTable, fitStyle, wrapText, type Hint, type TableColumn, type TableRow } from './widgets';
 
 const FINAL = {
   /** Players still mash SHOOT when the screen opens. */
@@ -19,8 +19,8 @@ const FINAL = {
   periods: { x: 8, y: 40, w: 224, h: 60 },
   star: { x: 238, y: 40, w: 234, h: 60, portrait: 42 },
   box: { x: 8, y: 104, w: 464, h: 88 },
-  notes: { x: 8, y: 196, w: 304, h: 68, lines: 4, pageTicks: 150 },
-  menu: { x: 318, y: 196, w: 154, h: 68, rowH: 22 },
+  notes: { x: 8, y: 195, w: 304, h: 53, lines: 3, lineH: 10, pageTicks: 150 },
+  menu: { x: 318, y: 195, w: 154, h: 53, rowH: 20 },
 } as const;
 
 const COLUMNS: readonly TableColumn[] = [
@@ -99,6 +99,9 @@ export class FinalScene implements Scene {
     drawPanel(ctx, x, y, w, h);
     const dy = Math.round((h - this.menu.items.length * rowH) / 2);
     this.menu.draw(ctx, x + 14, y + dy, w - 28, t, { rowH, align: 'center' });
+    const device = this.app.input.slots.find((d) => d !== null) ?? 'kb1';
+    const select: Hint = [confirmLabel(this.app.input, device), 'SELECT'];
+    drawFooter(ctx, this.menu.items.length > 1 ? [['UP/DN', 'CHOOSE', '#46d7ff'], select] : [select]);
   }
 
   private drawBanner(ctx: Ctx2D): void {
@@ -155,7 +158,7 @@ export class FinalScene implements Scene {
   }
 
   private drawNotes(ctx: Ctx2D): void {
-    const { x, y, w, h, lines: perPage, pageTicks } = FINAL.notes;
+    const { x, y, w, h, lines: perPage, lineH, pageTicks } = FINAL.notes;
     const width = w - 24;
     drawPanel(ctx, x, y, w, h, { style: 'dark' });
     if (this.rewards.length) {
@@ -163,15 +166,15 @@ export class FinalScene implements Scene {
       const pages = Math.ceil(lines.length / perPage);
       const page = Math.floor(this.ticks / pageTicks) % pages;
       lines.slice(page * perPage, (page + 1) * perPage).forEach((line, i) =>
-        drawText(ctx, line, x + 12, y + 20 + i * 11, { color: '#ffffff', shadow: UI.ink }));
+        drawText(ctx, line, x + 12, y + 18 + i * lineH, { color: '#ffffff', shadow: UI.ink }));
       drawText(ctx, 'THE SPOILS', x + 12, y + 8, { color: UI.gold, shadow: UI.ink });
       if (pages > 1) drawText(ctx, `${page + 1}/${pages}`, x + w - 10, y + 8, { align: 'right', color: '#9d90c4' });
       return;
     }
     const quote = QUOTES[this.result.state.setup.seed % QUOTES.length];
-    drawText(ctx, 'POSTGAME PECKS', x + 12, y + 9, { color: UI.gold, shadow: UI.ink });
+    drawText(ctx, 'POSTGAME PECKS', x + 12, y + 8, { color: UI.gold, shadow: UI.ink });
     const text = wrapText(`"${quote}"`, width);
-    text.forEach((line, i) => drawText(ctx, line, x + 12, y + 23 + i * 11, { color: '#ffffff', shadow: UI.ink }));
-    drawText(ctx, `- ${this.star.athlete.name}`, x + 12, y + 25 + text.length * 11, { color: '#b8a8f0' });
+    text.forEach((line, i) => drawText(ctx, line, x + 12, y + 19 + i * lineH, { color: '#ffffff', shadow: UI.ink }));
+    drawText(ctx, `- ${this.star.athlete.name}`, x + 12, y + 20 + text.length * lineH, { color: '#b8a8f0' });
   }
 }
