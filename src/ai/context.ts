@@ -1,6 +1,6 @@
 import { COURT, hoopPos } from '../shared/court';
 import type { Rng } from '../shared/rng';
-import type { AthleteDef, Attributes, PadInput } from '../shared/types';
+import type { Attributes, PadInput } from '../shared/types';
 import type { athleteAiStyle } from '../meta/species';
 import type { ActionKind, GameState, PlayerState } from '../sim/types';
 import type { Skill } from './config';
@@ -32,9 +32,7 @@ export type Plan =
 export interface Mind {
   rng: Rng;
   last: PadInput;
-  athlete: AthleteDef | null;
   plan: Plan;
-  planTick: number;
   nextThink: number;
   driveStart: number;
   driveSide: 1 | -1;
@@ -44,7 +42,6 @@ export interface Mind {
   releaseError: number;
   burst: boolean;
   turboScript: boolean[];
-  spinDir: Point | null;
   mateReadyTicks: number;
   mateCallTicks: number;
   dish: boolean;
@@ -56,6 +53,8 @@ export interface Mind {
   rollKey: number;
   roll: number;
   crash: boolean;
+  sawPass: boolean;
+  passSwiped: boolean;
   jumped: number;
   nextSwipe: number;
   nextShove: number;

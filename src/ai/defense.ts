@@ -179,7 +179,7 @@ function guardOffBall(c: Ctx, man: Seen, ball: Seen | null): void {
       spot = toward(c.ownHoop, ball, Math.min(5, ballToRim * 0.5));
       urgent = true;
     } else {
-      const sag = D.sagShare * skill.help * clamp(1.4 - man.attrs.shooting * 0.08, 0.5, 1.2);
+      const sag = D.sagShare * skill.help * clamp(1.9 - man.attrs.shooting * D.sagPerShooting, 0.2, 1.5);
       const help = toward(c.ownHoop, ball, Math.min(8, ballToRim * 0.4));
       spot = { x: spot.x + (help.x - spot.x) * sag, y: spot.y + (help.y - spot.y) * sag };
     }
@@ -220,20 +220,19 @@ export function defendPass(c: Ctx): void {
   const { state, p, mind, skill } = c;
   const b = state.ball;
   const to = state.players[b.to];
-  const key = state.tick - 1000000 - b.from * 64;
   const l = to ? lane(b.pos, to.pos, p.pos) : { off: 99, at: 0 };
-  const thrown = -(b.from + 1) * 1e6 - Math.floor(state.tick / 45);
-  if (mind.rollKey !== thrown) {
-    mind.rollKey = thrown;
+  if (!mind.sawPass) {
+    mind.sawPass = true;
     mind.roll = c.rng.next();
+    mind.passSwiped = false;
   }
   if (to && l.off < D.passLaneReach && l.at > 0.1 && mind.roll < skill.interceptTry * (0.5 + 0.1 * c.attrs.stealing)) {
     const u = clamp(l.at, 0, 1);
     moveTo(c, { x: b.pos.x + (to.pos.x - b.pos.x) * u, y: b.pos.y + (to.pos.y - b.pos.y) * u }, 0.4);
-    if (dist(p.pos, b.pos) < D.passSwipeDist + 2.5 && b.pos.z < 8 && p.action === 'free' && key !== mind.jumped) {
+    if (dist(p.pos, b.pos) < D.passSwipeDist + 2.5 && b.pos.z < 8 && p.action === 'free' && !mind.passSwiped) {
       c.out.turbo = false;
       press(c, 'pass');
-      if (c.out.pass) mind.jumped = key;
+      mind.passSwiped = c.out.pass;
     }
     return;
   }

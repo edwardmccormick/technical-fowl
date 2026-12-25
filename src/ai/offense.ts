@@ -73,7 +73,7 @@ function shotValue(c: Ctx, who: PlayerState, kind: ShotKind, style: number): num
   for (const o of c.opps) {
     if (canGuard(o)) closeout -= O.closeoutCost * clamp(1 - dist(o, who.pos) / O.closeoutRadius, 0, 1);
   }
-  return pts * prob * Math.max(0.3, closeout) * (1 - blockRisk(c, who.pos, kind === 'hook' || style === 1));
+  return O.jumperRealism * pts * prob * Math.max(0.3, closeout) * (1 - blockRisk(c, who.pos, kind === 'hook' || style === 1));
 }
 
 function bestJumper(c: Ctx): ShotOption {
@@ -118,14 +118,14 @@ function isClutch(c: Ctx): boolean {
   return s.period >= s.setup.rules.periods && s.clock < O.clutchSeconds && Math.abs(s.score[0] - s.score[1]) <= O.clutchMargin;
 }
 
-function chooseP(c: Ctx, d: number): Plan {
+function choosePlan(c: Ctx, d: number): Plan {
   const { mind, rng, skill, style, state, p, m } = c;
   const left = secondsLeft(state);
   const noise = () => gauss(rng) * skill.readNoise;
   const hero = style.heroBall * O.heroValue * (left < O.heroClockSeconds || isClutch(c) ? 1 : 0.15);
 
   const jumper = bestJumper(c);
-  const shootV = jumper.value + hero + noise();
+  const shootV = jumper.value + hero + noise() * 0.6;
   const dunkV = dunkOption(c, d);
   let driveV = driveValue(c, p, d) + noise() * 0.6;
   if (mind.plan.kind === 'drive') {
@@ -282,8 +282,7 @@ export function withBall(c: Ctx): void {
   const left = secondsLeft(state);
   if (state.tick >= mind.nextThink || left < O.panicSeconds) {
     const before = mind.plan.kind;
-    mind.plan = chooseP(c, d);
-    mind.planTick = state.tick;
+    mind.plan = choosePlan(c, d);
     if (mind.plan.kind === 'drive' && before !== 'drive') mind.driveStart = state.tick;
     mind.nextThink = state.tick + Math.round(skill.thinkTicks * c.rng.range(0.7, 1.3));
   }
@@ -336,7 +335,7 @@ function pickSpot(c: Ctx): Point {
       let s = -Math.max(0, B.minMateDist - mateD) * 0.5;
       s -= clamp(5 - driveLane.off, 0, 5) * 0.4;
       s += Math.min(...c.opps.map((o) => dist(o, pt)), 12) * 0.12;
-      s += r > 20 ? (attrs.shooting - 5) * 0.4 : r < 12 ? (attrs.dunking - 5) * 0.25 : 0.3;
+      s += r > 20 ? (attrs.shooting - 5) * 0.2 : r < 12 ? (attrs.dunking - 5) * 0.25 : 0.3;
       s -= dist(pt, c.p.pos) * 0.04;
       s += rng.next() * 1.8;
       if (s > bestScore) {

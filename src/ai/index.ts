@@ -29,9 +29,7 @@ function newMind(seed: number, idx: number): Mind {
   return {
     rng: new Rng((Math.imul(seed ^ 0x5f3759df, 2654435761) + idx * 7919 + 101) | 0),
     last: { ...NEUTRAL_PAD },
-    athlete: null,
     plan: { kind: 'hold', x: 47, y: 25 },
-    planTick: 0,
     nextThink: 0,
     driveStart: 0,
     driveSide: 1,
@@ -41,7 +39,6 @@ function newMind(seed: number, idx: number): Mind {
     releaseError: 0,
     burst: false,
     turboScript: [],
-    spinDir: null,
     mateReadyTicks: 0,
     mateCallTicks: 0,
     dish: true,
@@ -52,6 +49,8 @@ function newMind(seed: number, idx: number): Mind {
     rollKey: -1e9,
     roll: 0,
     crash: true,
+    sawPass: false,
+    passSwiped: false,
     jumped: -1e9,
     nextSwipe: 0,
     nextShove: 0,
@@ -207,6 +206,7 @@ export function createAi(setup: MatchSetup, opts: AiOptions = {}): Ai {
       out,
       mateHuman: state.players[idx ^ 1].slot.control.kind === 'human',
     };
+    if (state.ball.mode !== 'pass') mind.sawPass = false;
     decide(c);
     if (mind.turboScript.length > 0) {
       if (p.hasBall && p.action === 'free' && !out.shoot && !out.pass) out.turbo = mind.turboScript.shift()!;
