@@ -77,4 +77,5 @@ npm run build
 - `tools/`: headless tools that run matches and render frames to PNG (`simrun`, `aimatch`,
   `matchshot`, `spritesheet`, `screenshot`, `careershot`).
 
-`docs/DESIGN.md` holds the gameplay contract.
+`docs/DESIGN.md` holds the gameplay contract. `docs/HANDOFF.md` holds the architecture, the state of
+the work and the next steps.

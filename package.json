@@ -9,8 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "shot": "tsx tools/shot.ts"
+    "test": "vitest run"
   },
   "devDependencies": {
     "@napi-rs/canvas": "^0.1.65",
